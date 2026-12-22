@@ -1,0 +1,81 @@
+# Threaded Fields: Pinterest feed (22 Dec 2026)
+# Every hour this makes feed.xml (and the pictures in pins/) from the patterns published in the Pattern Shop.
+# Pinterest reads threadedfields.com/feed.xml and makes a pin for each new pattern by itself.
+name: Pinterest feed
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Make the feed
+        run: |
+          cat > /tmp/pinfeed.mjs <<'TFEOF'
+          // Threaded Fields: builds feed.xml + pins/ pictures from the published Pattern Shop patterns, for Pinterest auto-publish
+          import fs from "fs";
+          const U = "https://mgqhfavlvsjtgsrouzvh.supabase.co/rest/v1/rpc/", K = "sb_publishable_C6uJta5xPICpwGIZs-DFTA_Yv_V_kme", SITE = "https://threadedfields.com";
+          const LV = { easy: "Easy", medium: "Medium", detailed: "Detailed" };
+          const rpc = async (n, a = {}) => { const r = await fetch(U + n, { method: "POST", headers: { apikey: K, "Content-Type": "application/json" }, body: JSON.stringify(a) }); if (!r.ok) throw new Error(n + " " + r.status); return r.json(); };
+          const x = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+          const list = (await rpc("shop_list")) || [];
+          fs.mkdirSync("pins", { recursive: true });
+          const items = [], keep = new Set();
+          for (const r of list) {
+            const slug = r.slug || r.id; let p = null;
+            try { p = await rpc("shop_page", { sl: slug }); } catch (e) { console.log("skip", slug, e.message); }
+            if (!p || !p.cover) continue;
+            let img, type, len = 0;
+            const m = /^data:image\/(jpeg|jpg|png);base64,(.+)$/s.exec(p.cover);
+            if (m) {
+              const ext = m[1] === "png" ? "png" : "jpg", f = `pins/${slug}.${ext}`, buf = Buffer.from(m[2], "base64");
+              if (!fs.existsSync(f) || !fs.readFileSync(f).equals(buf)) fs.writeFileSync(f, buf);
+              keep.add(f); img = `${SITE}/${f}`; type = ext === "png" ? "image/png" : "image/jpeg"; len = buf.length;
+            } else if (/^https:\/\//.test(p.cover)) { img = p.cover; type = "image/jpeg"; } else continue;
+            const lv = LV[p.level] || "";
+            const desc = `${p.title} cross stitch pattern${lv ? " (" + lv.toLowerCase() + ")" : ""}. ${p.w && p.h ? `${p.w} × ${p.h} stitches, ` : ""}${p.colours ? p.colours + " DMC colours. " : ""}${p.descr ? p.descr.trim().replace(/([^.!?])$/, "$1.") + " " : ""}Stitch it in the Threaded Fields app and mark off each stitch, or print the PDF. #crossstitch #crossstitchpattern #embroidery #needlework #threadedfields`;
+            items.push({ title: `${p.title} cross stitch pattern`, link: `${SITE}/p/?${encodeURIComponent(slug)}&src=pinterest`, guid: `${SITE}/p/?${encodeURIComponent(slug)}`, date: new Date(r.created || Date.now()).toUTCString(), desc, img, type, len });
+          }
+          for (const f of fs.readdirSync("pins")) if (!keep.has("pins/" + f) && /\.(jpg|png)$/.test(f)) fs.unlinkSync("pins/" + f);
+          const xml = `<?xml version="1.0" encoding="UTF-8"?>
+          <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+          <channel>
+          <title>Threaded Fields cross stitch patterns</title>
+          <link>${SITE}/p/</link>
+          <description>Ready-made cross stitch patterns by Threaded Fields. Stitch them in the app or print the PDF.</description>
+          <language>en-gb</language>
+          ${items.map(i => `<item>
+          <title>${x(i.title)}</title>
+          <link>${x(i.link)}</link>
+          <guid isPermaLink="true">${x(i.guid)}</guid>
+          <pubDate>${i.date}</pubDate>
+          <description>${x(i.desc)}</description>
+          <enclosure url="${x(i.img)}" length="${i.len}" type="${i.type}"/>
+          <media:content url="${x(i.img)}" medium="image" type="${i.type}"/>
+          </item>`).join("\n")}
+          </channel>
+          </rss>
+          `;
+          if (!fs.existsSync("feed.xml") || fs.readFileSync("feed.xml", "utf8") !== xml) { fs.writeFileSync("feed.xml", xml); console.log("feed.xml updated:", items.length, "patterns"); }
+          else console.log("no change:", items.length, "patterns");
+          TFEOF
+          node /tmp/pinfeed.mjs
+      - name: Save it to the website
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "Threaded Fields feed"
+          git config user.email "feed@threadedfields.com"
+          git add -A feed.xml pins
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git commit -m "Pinterest feed: update"
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
