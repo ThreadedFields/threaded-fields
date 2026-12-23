@@ -1,0 +1,164 @@
+{
+ "barn-owl-in-the-bluebells": {
+  "added": "2026-12-23",
+  "created": "2026-12-17T15:09:01.136595+00:00",
+  "descr": "",
+  "hash": "691960b8b69a7e9b",
+  "level": "detailed",
+  "price": "\u00a35.99",
+  "q": "What would you stitch next?",
+  "title": "Barn Owl in the Bluebells"
+ },
+ "bee-eaters-in-blossom": {
+  "added": "2026-12-23",
+  "created": "2026-12-17T17:38:14.550244+00:00",
+  "descr": "",
+  "hash": "9b2c45c57dde1af4",
+  "level": "detailed",
+  "price": "\u00a35.99",
+  "q": "Colour chart or black & white?",
+  "title": "Bee-eaters in Blossom"
+ },
+ "blue-tit-and-blossom": {
+  "added": "2026-12-23",
+  "created": "2026-12-19T21:01:57.530673+00:00",
+  "descr": "",
+  "hash": "44d80b205cac3e0a",
+  "level": "easy",
+  "price": "\u00a33.49",
+  "q": "Would you stitch this?",
+  "title": "Blue Tit and Blossom"
+ },
+ "bullfinch-on-a-branch": {
+  "added": "2026-12-23",
+  "created": "2026-12-20T20:47:08.779495+00:00",
+  "descr": "",
+  "hash": "3eb040f34fe4cb06",
+  "level": "easy",
+  "price": "\u00a33.49",
+  "q": "Would this go on your wall?",
+  "title": "Bullfinch on a Branch"
+ },
+ "capybara": {
+  "added": "2026-12-23",
+  "created": "2026-12-23T06:53:26.240239+00:00",
+  "descr": "",
+  "hash": "49649865714227e1",
+  "level": "easy",
+  "price": "\u00a33.49",
+  "q": "Would you stitch this?",
+  "title": "Capybara"
+ },
+ "fairy-wren-and-blossom": {
+  "added": "2026-12-23",
+  "created": "2026-12-20T20:34:30.734622+00:00",
+  "descr": "",
+  "hash": "6723055b4cb4b35a",
+  "level": "medium",
+  "price": "\u00a34.49",
+  "q": "What would you stitch next?",
+  "title": "Fairy Wren and Blossom"
+ },
+ "goldcrest-and-violets": {
+  "added": "2026-12-23",
+  "created": "2026-12-19T21:07:45.062859+00:00",
+  "descr": "",
+  "hash": "664b1931ace6aa4c",
+  "level": "medium",
+  "price": "\u00a34.49",
+  "q": "Colour chart or black & white?",
+  "title": "Goldcrest and Violets"
+ },
+ "green-frog": {
+  "added": "2026-12-23",
+  "created": "2026-12-21T22:35:32.839542+00:00",
+  "descr": "",
+  "hash": "f6b3a73ad7223c59",
+  "level": "easy",
+  "price": "\u00a33.49",
+  "q": "Who would you stitch this for?",
+  "title": "Green Frog"
+ },
+ "grosbeak-and-blackberries": {
+  "added": "2026-12-23",
+  "created": "2026-12-19T21:04:27.764202+00:00",
+  "descr": "",
+  "hash": "8eabc1b6a69c683b",
+  "level": "medium",
+  "price": "\u00a34.49",
+  "q": "What would you stitch next?",
+  "title": "Grosbeak and Blackberries"
+ },
+ "kingfisher-on-a-branch": {
+  "added": "2026-12-23",
+  "created": "2026-12-17T15:07:21.988781+00:00",
+  "descr": "",
+  "hash": "474736c47200267b",
+  "level": "easy",
+  "price": "\u00a33.49",
+  "q": "Who would you stitch this for?",
+  "title": "Kingfisher on a Branch"
+ },
+ "long-tailed-tits-in-winter": {
+  "added": "2026-12-23",
+  "created": "2026-12-17T15:13:41.266261+00:00",
+  "descr": "",
+  "hash": "5cba04732346e746",
+  "level": "detailed",
+  "price": "\u00a35.99",
+  "q": "Colour chart or black & white?",
+  "title": "Long-tailed Tits in Winter"
+ },
+ "roller-and-mimosa": {
+  "added": "2026-12-23",
+  "created": "2026-12-17T17:05:47.248707+00:00",
+  "descr": "",
+  "hash": "071b4cf3848b28fb",
+  "level": "detailed",
+  "price": "\u00a35.99",
+  "q": "What would you stitch next?",
+  "title": "Roller and Mimosa"
+ },
+ "sunbird-on-proteas": {
+  "added": "2026-12-23",
+  "created": "2026-12-19T20:57:10.105221+00:00",
+  "descr": "",
+  "hash": "d274bb89683b52bd",
+  "level": "detailed",
+  "price": "\u00a35.99",
+  "q": "What would you stitch next?",
+  "title": "Sunbird on Proteas"
+ },
+ "sunflower-bee": {
+  "added": "2026-12-23",
+  "created": "2026-12-16T19:44:58.088276+00:00",
+  "descr": "",
+  "hash": "9a2109079d201651",
+  "level": "easy",
+  "price": "\u00a33.49",
+  "q": "Would you stitch this?",
+  "released": "2026-12-23",
+  "released_at": "2026-12-23T15:15:04+00:00",
+  "title": "Sunflower Bee"
+ },
+ "swallow-in-flight": {
+  "added": "2026-12-23",
+  "created": "2026-12-17T15:15:26.125752+00:00",
+  "descr": "",
+  "hash": "abcd1688f57e6396",
+  "level": "easy",
+  "price": "\u00a33.49",
+  "q": "Colour chart or black & white?",
+  "title": "Swallow in Flight"
+ },
+ "swallows-over-the-meadow": {
+  "added": "2026-12-23",
+  "created": "2026-12-17T22:47:04.551492+00:00",
+  "descr": "",
+  "hash": "06aafeb471726963",
+  "level": "detailed",
+  "price": "\u00a35.99",
+  "q": "Would this go on your wall?",
+  "title": "Swallows over the Meadow"
+ }
+}
