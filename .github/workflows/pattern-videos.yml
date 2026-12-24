@@ -1,7 +1,8 @@
-# Threaded Fields: pattern videos (23 Dec 2026)
-# Every hour this makes a short video for each Pattern Shop pattern (videos/<pattern>.mp4)
-# and releases ONE a day in videos.xml (newest patterns first, then the older ones).
-# Make.com reads threadedfields.com/videos.xml and posts each new video to YouTube.
+# Threaded Fields: pattern videos (updated 24 Dec 2026, with voice)
+# Every hour this makes a short video for each Pattern Shop pattern (videos/<pattern>.mp4),
+# in three styles that take turns: cinematic, "how it started", and the info style.
+# ONE video a day is released in videos.xml (newest patterns first, then the older ones).
+# Make.com reads threadedfields.com/videos.xml and posts each new video to YouTube at 5pm.
 name: Pattern videos
 on:
   schedule:
@@ -16,6 +17,7 @@ concurrency:
 jobs:
   videos:
     runs-on: ubuntu-latest
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,22 +25,162 @@ jobs:
           python-version: "3.12"
       - name: Get the tools
         run: |
-          pip install pillow numpy
+          pip install pillow numpy scipy opencv-python-headless
           command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
           ls /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf || (sudo apt-get update && sudo apt-get install -y fonts-dejavu-core)
-          mkdir -p /tmp/fonts
+          mkdir -p /tmp/fonts /tmp/tf
           curl -fsSL -o /tmp/fonts/Lora-Italic-Variable.ttf "https://github.com/google/fonts/raw/main/ofl/lora/Lora-Italic%5Bwght%5D.ttf"
-          for f in Regular Medium Light; do curl -fsSL -o /tmp/fonts/Poppins-$f.ttf "https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-$f.ttf"; done
-          mkdir -p /tmp/tf
+          for f in Regular Medium Light Bold; do curl -fsSL -o /tmp/fonts/Poppins-$f.ttf "https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-$f.ttf"; done
       - name: Write the video maker
         run: |
+          cat > /tmp/tf/tfstyle.py <<'TFEOF'
+          # Threaded Fields video styles: shared drawing helpers (stitches, charts, frame, text).
+          import math, os
+          import numpy as np, cv2
+          from PIL import Image, ImageDraw, ImageFont, ImageFilter
+          
+          W, H, FPS = 1080, 1920, 30
+          FD = os.environ.get("TF_FONTS", "/usr/share/fonts/truetype/google-fonts")
+          DJ = os.environ.get("TF_DEJAVU", "/usr/share/fonts/truetype/dejavu")
+          _FC = {}
+          def F(n, s):
+              k = (n, s)
+              if k not in _FC:
+                  _FC[k] = ImageFont.truetype({"b": FD + "/Poppins-Bold.ttf", "m": FD + "/Poppins-Medium.ttf", "r": FD + "/Poppins-Regular.ttf", "l": FD + "/Poppins-Light.ttf",
+                                               "serif": FD + "/Lora-Italic-Variable.ttf", "sym": DJ + "/DejaVuSans-Bold.ttf"}[n], s)
+              return _FC[k]
+          def rgb(h): h = h.lstrip("#"); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+          def ease(x): x = max(0., min(1., x)); return x * x * (3 - 2 * x)
+          def eio(x): x = max(0., min(1., x)); return 0.5 - 0.5 * math.cos(math.pi * x)
+          def lerp(a, b, u): return a + (b - a) * u
+          def lum(c): return .299 * c[0] + .587 * c[1] + .114 * c[2]
+          
+          YY, XX = np.mgrid[0:H, 0:W]
+          
+          def cover_grid(cover_img, w, h):
+              """colours of each stitch, read from the shop cover picture (public)"""
+              im = np.array(cover_img.convert("RGB"))
+              return cv2.resize(im, (w, h), interpolation=cv2.INTER_AREA)
+          
+          def fabric(LW, LH, S, seed=1):
+              rng = np.random.default_rng(seed)
+              fab = np.zeros((LH, LW, 3), np.float32); fab[:] = (236, 230, 216); fab += rng.normal(0, 3.5, (LH, LW, 1)).astype(np.float32)
+              yy, xx = np.mgrid[0:LH, 0:LW]
+              fab -= (np.exp(-(((xx % S)) ** 2 + ((yy % S)) ** 2) / 14.0) * 70)[..., None]
+              return np.clip(fab, 0, 255).astype(np.uint8)
+          
+          def stitches(colours, S=32, empty=None):
+              """colours: (h,w,3) uint8; empty: (h,w) bool for unstitched cells"""
+              h, w = colours.shape[:2]; LW, LH = w * S, h * S
+              fab = fabric(LW, LH, S); st = fab.copy(); a, b = 4, S - 4; lw = max(5, int(S * .34)); lb = max(3, int(S * .24))
+              for y in range(h):
+                  for x in range(w):
+                      if empty is not None and empty[y, x]: continue
+                      c = colours[y, x].astype(np.float32); X, Y = x * S, y * S
+                      dark = tuple(int(t) for t in np.clip(c * .62, 0, 255)); base = tuple(int(t) for t in c); lite = tuple(int(t) for t in np.clip(c * 1.2 + 20, 0, 255))
+                      cv2.line(st, (X + a + 2, Y + b + 2), (X + b + 2, Y + a + 2), (190, 182, 168), lw, cv2.LINE_AA)
+                      cv2.line(st, (X + a, Y + b), (X + b, Y + a), dark, lw, cv2.LINE_AA); cv2.line(st, (X + a, Y + b), (X + b, Y + a), base, lb, cv2.LINE_AA)
+                      cv2.line(st, (X + a, Y + a), (X + b, Y + b), dark, lw, cv2.LINE_AA); cv2.line(st, (X + a, Y + a), (X + b, Y + b), base, lb + 1, cv2.LINE_AA)
+                      cv2.line(st, (X + a + 3, Y + a + 1), (X + b - 3, Y + b - 5), lite, 2, cv2.LINE_AA)
+              return st, fab
+          
+          def chart(g, w, h, pal, syms, S=32, colour=False, x0=0, y0=0):
+              im = Image.new("RGB", (w * S, h * S), (252, 251, 247)); d = ImageDraw.Draw(im); fs = F("sym", int(S * .66))
+              for i, v in enumerate(g):
+                  if v is None or v < 0: continue
+                  x, y = (i % w) * S, (i // w) * S; c = pal[v]
+                  if colour: d.rectangle([x, y, x + S, y + S], fill=c)
+                  d.text((x + S / 2, y + S / 2 + 1), syms[v], font=fs, fill=((255, 255, 255) if (colour and lum(c) < 140) else (35, 35, 35)), anchor="mm")
+              for i in range(w + 1):
+                  b = (x0 + i) % 10 == 0; d.line([(i * S, 0), (i * S, h * S)], fill=(55, 55, 55) if b else (175, 175, 175), width=3 if b else 1)
+              for j in range(h + 1):
+                  b = (y0 + j) % 10 == 0; d.line([(0, j * S), (w * S, j * S)], fill=(55, 55, 55) if b else (175, 175, 175), width=3 if b else 1)
+              return np.array(im)
+          
+          def cam(layer, cx, cy, chh, interp=cv2.INTER_LINEAR):
+              cww = chh * W / H; LH, LW = layer.shape[:2]
+              cx = min(max(cx, cww / 2), LW - cww / 2) if cww < LW else LW / 2
+              cy = min(max(cy, chh / 2), LH - chh / 2) if chh < LH else LH / 2
+              M = np.float32([[W / cww, 0, -(cx - cww / 2) * W / cww], [0, H / chh, -(cy - chh / 2) * H / chh]])
+              return cv2.warpAffine(layer, M, (W, H), flags=interp, borderMode=cv2.BORDER_REFLECT)
+          
+          def framed_piece(piece, seed=3):
+              """the finished stitched piece in a wooden frame with a cream mount, on a soft wall. Returns image, centre."""
+              rng = np.random.default_rng(seed)
+              bg = np.zeros((H, W, 3), np.float32); bg[:] = (214, 198, 172); bg += rng.normal(0, 5, (H, W, 1))
+              bg += (np.exp(-(((XX - W * .3) / 700.) ** 2 + ((YY - 500) / 900.) ** 2)) * 26)[..., None]
+              bg = np.clip(bg, 0, 255).astype(np.uint8)
+              C = (W // 2, 820); ph, pw = piece.shape[:2]
+              s = min(700 / pw, 860 / ph); dw, dh = int(pw * s), int(ph * s)
+              ab, mat, fr = 30, 64, 54
+              iw, ih = dw + 2 * ab, dh + 2 * ab; ow, oh = iw + 2 * (mat + fr), ih + 2 * (mat + fr)
+              x0, y0 = C[0] - ow // 2, C[1] - oh // 2; out = bg.copy()
+              sh = np.zeros((H, W), np.float32); cv2.rectangle(sh, (x0 + 14, y0 + 26), (x0 + ow + 14, y0 + oh + 26), 1, -1); sh = cv2.GaussianBlur(sh, (0, 0), 22)
+              out = (out * (1 - sh[..., None] * .45)).astype(np.uint8)
+              for k in range(fr):
+                  c = 126 + int(40 * math.sin(k / fr * math.pi)); cv2.rectangle(out, (x0 + k, y0 + k), (x0 + ow - k, y0 + oh - k), (c, int(c * .7), int(c * .42)), 1)
+              fr_ = out[y0:y0 + oh, x0:x0 + ow].astype(np.float32) + rng.normal(0, 6, (oh, ow, 1)); out[y0:y0 + oh, x0:x0 + ow] = np.clip(fr_, 0, 255).astype(np.uint8)
+              mx, my = x0 + fr, y0 + fr; cv2.rectangle(out, (mx, my), (mx + iw + 2 * mat, my + ih + 2 * mat), (244, 238, 226), -1)
+              cv2.rectangle(out, (mx, my), (mx + iw + 2 * mat, my + 8), (214, 206, 190), -1); cv2.rectangle(out, (mx, my), (mx + 8, my + ih + 2 * mat), (222, 214, 198), -1)
+              ax, ay = mx + mat, my + mat
+              out[ay:ay + ih, ax:ax + iw] = fabric(iw, ih, max(6, int(s * 32)), seed)
+              out[ay + ab:ay + ab + dh, ax + ab:ax + ab + dw] = cv2.resize(piece, (dw, dh), interpolation=cv2.INTER_AREA)
+              cv2.rectangle(out, (ax - 2, ay - 2), (ax + iw + 2, ay + ih + 2), (196, 186, 166), 3, cv2.LINE_AA)
+              return out, C, (y0 + oh)
+          
+          def wrap(text, font, maxw):
+              d = ImageDraw.Draw(Image.new("RGB", (10, 10))); words, out, cur = text.split(), [], ""
+              for w_ in words:
+                  t = (cur + " " + w_).strip()
+                  if d.textlength(t, font=font) <= maxw or not cur: cur = t
+                  else: out.append(cur); cur = w_
+              return out + ([cur] if cur else [])
+          
+          def text_rgba(lines):
+              """lines: (text, font, y, fill, mode) mode: None | 'glow' | 'pill'"""
+              im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+              for t, f, y, fill, mode in lines:
+                  d = ImageDraw.Draw(im)
+                  if mode == "pill":
+                      tw = d.textlength(t, font=f); d.rounded_rectangle([W / 2 - tw / 2 - 34, y - 14, W / 2 + tw / 2 + 34, y + f.size * 1.25 + 8], 40, fill=(40, 30, 38, 175))
+                  elif mode == "glow":
+                      sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(sh).text((W / 2, y + 3), t, font=f, fill=(0, 0, 0, 210), anchor="ma")
+                      im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(9))); d = ImageDraw.Draw(im)
+                  d.text((W / 2, y), t, font=f, fill=fill, anchor="ma")
+              return np.array(im)
+          
+          def over(f, ov, a=1.0):
+              if a <= 0: return f
+              al = ov[..., 3:4].astype(np.float32) / 255. * a
+              return (f * (1 - al) + ov[..., :3] * al).astype(np.uint8)
+          
+          def flash(f, k): return cv2.addWeighted(f, 1 - k, np.full_like(f, 255), k, 0) if k > 0 else f
+          
+          def encode(frame_fn, T, out, wav):
+              import subprocess
+              tmp = out + ".tmp.mp4"
+              ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", wav,
+                                     "-map", "0:v", "-map", "1:a", "-shortest", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-pix_fmt", "yuv420p",
+                                     "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", tmp], stdin=subprocess.PIPE)
+              for i in range(int(T * FPS)): ff.stdin.write(frame_fn(i / FPS, i).tobytes())
+              ff.stdin.close(); ff.wait()
+              if ff.returncode: raise SystemExit("ffmpeg failed")
+              os.replace(tmp, out)
+          
+          def window_colours(meta):
+              p = meta["prev"]; pal = [rgb(c["hex"]) for c in p["pal"]]; w, h = p["w"], p["h"]
+              g = np.array([(v if v is not None else -1) for v in p["g"]]).reshape(h, w)
+              cols = np.zeros((h, w, 3), np.uint8); empty = g < 0
+              for v in range(len(pal)): cols[g == v] = pal[v]
+              return cols, empty, g, pal
+          TFEOF
           cat > /tmp/tf/tfvideo.py <<'TFEOF'
           # Threaded Fields: makes a short upright video (1080x1920) for one Pattern Shop pattern.
           # python3 tfvideo.py meta.json cover.jpg out.mp4
           #   meta.json: {title, level, w, h, colours, price, fabric, prev:{x0,y0,w,h,g,pal}}
           import json, sys, subprocess, math, os
           from PIL import Image, ImageDraw, ImageFont
-
+          
           W, H, FPS = 1080, 1920, 30
           CREAM = (248, 242, 228); GRIDC = (239, 231, 212); PLUM = (92, 52, 82); INK = (62, 54, 44)
           ROSE = (196, 140, 150); SAGE = (122, 148, 108); IVORY = (255, 252, 244); GOLD = (170, 122, 62)
@@ -48,11 +190,11 @@ jobs:
               p = {"serif": FD + "/Lora-Italic-Variable.ttf", "sans": FD + "/Poppins-Regular.ttf", "sansb": FD + "/Poppins-Medium.ttf",
                    "sansl": FD + "/Poppins-Light.ttf", "sym": DJ + "/DejaVuSans-Bold.ttf"}[name]
               return ImageFont.truetype(p, size)
-
+          
           def rgb(h): h = h.lstrip("#"); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
           def lum(c): return .299 * c[0] + .587 * c[1] + .114 * c[2]
           def ease(x): x = max(0, min(1, x)); return x * x * (3 - 2 * x)
-
+          
           def background():
               im = Image.new("RGB", (W, H), CREAM); d = ImageDraw.Draw(im)
               for x in range(0, W, 18): d.line([(x, 0), (x, H)], fill=GRIDC)
@@ -70,7 +212,7 @@ jobs:
               d.rounded_rectangle(box, 35, fill=IVORY); dashed_round(d, box, 35, ROSE)
               d.text((W / 2, 121), t, font=f, fill=PLUM, anchor="mm")
               return im
-
+          
           def dashed_round(d, box, r, col, dash=14, gap=9, wd=4):
               x0, y0, x1, y1 = box
               pts = []
@@ -87,7 +229,7 @@ jobs:
                       if on: d.line([(ax + (bx - ax) * f0, ay + (by - ay) * f0), (ax + (bx - ax) * f1, ay + (by - ay) * f1)], fill=col, width=wd)
                       pos += st; left -= st
                       if left <= 0: on = not on; left = dash if on else gap
-
+          
           def wrap(d, text, font, maxw):
               words, lines, cur = text.split(), [], ""
               for w in words:
@@ -96,18 +238,18 @@ jobs:
                   else: lines.append(cur); cur = w
               if cur: lines.append(cur)
               return lines
-
+          
           def text_block(im, y, text, font, fill, maxw=960, lh=1.18):
               d = ImageDraw.Draw(im); lines = wrap(d, text, font, maxw); sz = font.size
               for i, l in enumerate(lines): d.text((W / 2, y + i * sz * lh), l, font=font, fill=fill, anchor="ma")
               return y + len(lines) * sz * lh
-
+          
           def card(im, box, r=34):
               d = ImageDraw.Draw(im); x0, y0, x1, y1 = box
               sh = Image.new("L", (W, H), 0); ImageDraw.Draw(sh).rounded_rectangle([x0 + 6, y0 + 10, x1 + 6, y1 + 10], r, fill=60)
               im.paste((215, 204, 182), (0, 0), sh.point(lambda v: v))
               d.rounded_rectangle(box, r, fill=IVORY); dashed_round(d, [x0 + 14, y0 + 14, x1 - 14, y1 - 14], r - 10, ROSE, wd=3)
-
+          
           OPENERS = ["New in the pattern shop", "Just added to the shop", "Your next cross stitch?", "Look what's new", "A new pattern to stitch"]
           CHART_LINES = [("Every stitch, square by square", "Clear symbols, easy to follow"), ("A chart you can really read", "Big squares, clear symbols"),
                          ("Zoom in on every stitch", "Clear symbols, easy to follow")]
@@ -116,7 +258,7 @@ jobs:
                        ("Colour chart or black & white?", "Which do you prefer? Tell us below"), ("Would this go on your wall?", "Yes or No? Tell us in the comments"),
                        ("What would you stitch next?", "Give us your ideas in the comments")]
           SITE_LINE = "Make your own patterns  ·  Buy ready-made ones  ·  Tick off every stitch"
-
+          
           class Video:
               def __init__(s, meta, cover):
                   s.m = meta; s.cov = cover.convert("RGB"); s.bg = background()
@@ -127,11 +269,11 @@ jobs:
                   import zlib; h = zlib.crc32((meta.get("slug") or meta["title"]).encode()); s.seed = h
                   pick = lambda arr, k: arr[(h // k) % len(arr)]
                   s.t_open = pick(OPENERS, 1); s.t_chart = pick(CHART_LINES, 7); s.t_bw = pick(BW_LINES, 13); s.t_q = pick(QUESTIONS, 3)
-
+          
               @staticmethod
               def question_for(slug, title):
                   import zlib; h = zlib.crc32((slug or title).encode()); return QUESTIONS[(h // 3) % len(QUESTIONS)][0]
-
+          
               # ---------- pieces ----------
               def chart(s, colour):
                   p = s.p; cs = 64; cw, ch = p["w"], p["h"]
@@ -150,25 +292,25 @@ jobs:
                   for j in range(ch + 1):
                       b = (p["y0"] + j) % 10 == 0; d.line([(0, j * cs), (cw * cs, j * cs)], fill=(60, 60, 60) if b else (175, 175, 175), width=4 if b else 1)
                   return im
-
+          
               def cover_fit(s, maxw, maxh, zoom=1.0):
                   c = s.cov; r = min(maxw / c.width, maxh / c.height, 2.2); w, h = round(c.width * r), round(c.height * r)
                   if zoom > 1.0001:
                       cw, ch = c.width / zoom, c.height / zoom; x0, y0 = (c.width - cw) / 2, (c.height - ch) * .42
                       return c.resize((w, h), Image.LANCZOS, box=(x0, y0, x0 + cw, y0 + ch))
                   return c.resize((w, h), Image.LANCZOS)
-
+          
               def base(s, key, fn):
                   if key not in s.cache: im = s.bg.copy(); fn(im); s.cache[key] = im
                   return s.cache[key].copy()
-
+          
               def headline(s, im, a, b=None, y=210):
                   f = F("serif", 84)
                   if ImageDraw.Draw(im).textlength(a, font=f) > 960: f = F("serif", 66)
                   y2 = text_block(im, y, a, f, PLUM)
                   if b: y2 = text_block(im, y2 + 10, b, F("sansl", 44), INK)
                   return y2
-
+          
               # ---------- scenes ----------
               def s_cover(s, t, end=False):
                   m = s.m
@@ -184,7 +326,7 @@ jobs:
                   bits = [b for b in [lv, f"{m['w']} × {m['h']} stitches", f"{m['colours']} colours"] if b]
                   text_block(im, by + bh + 34, "  ·  ".join(bits), F("sansb", 42), GOLD)
                   return im
-
+          
               def s_chart(s, t):
                   T = 6.0; mix = ease((t - 3.0) / .6)
                   key = "chart_b" if mix > .5 else "chart_c"
@@ -203,7 +345,7 @@ jobs:
                   cap = "Stitch it in the app and tick off every stitch" if mix < .5 else "Or download the PDF to print"
                   text_block(im, 1560, cap, F("sansb", 44), GOLD)
                   return im
-
+          
               def s_info(s, t):
                   m = s.m
                   def build(im):
@@ -233,7 +375,7 @@ jobs:
                       else: yb += 20
                       if m.get("price"): text_block(im, yb + 50, f"{m['price']}  ·  no account needed", F("sansb", 46), GOLD)
                   return s.base("info", build)
-
+          
               def s_end(s, t):
                   def build(im):
                       y2 = s.headline(im, *s.t_q)
@@ -252,7 +394,7 @@ jobs:
                       d.text((xx, yy), l, font=fl, fill=INK); cx, cy, r = xx - 30, yy + 24, 10
                       d.line([(cx - r, cy - r), (cx + r, cy + r)], fill=ROSE, width=5); d.line([(cx - r, cy + r), (cx + r, cy - r)], fill=ROSE, width=5)
                   return im
-
+          
               def frame(s, t):
                   for k, (a, b, fn) in enumerate(s.scenes):
                       if a <= t < b or k == len(s.scenes) - 1:
@@ -260,11 +402,11 @@ jobs:
                           if k > 0 and t - a < .35:
                               pa, pb, pfn = s.scenes[k - 1]; im = Image.blend(pfn(pb - pa - .001), im, ease((t - a) / .35))
                           return im
-
+          
           def make(meta, cover, out):
               v = Video(meta, Image.open(cover))
               n = int(v.T * FPS)
-              import tfmusic; wav = out + ".wav"; tfmusic.make(v.seed, v.T, wav)
+              import cmusic; wav = out + ".wav"; cmusic.make(wav, v.T, 9.0, v.seed)
               ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                                      "-i", wav, "-shortest",
                                      "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "64k",
@@ -272,55 +414,613 @@ jobs:
               for i in range(n): ff.stdin.write(v.frame(i / FPS).tobytes())
               ff.stdin.close(); ff.wait(); os.remove(wav)
               if ff.returncode: raise SystemExit("ffmpeg failed")
-
+          
           sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
           if __name__ == "__main__":
               make(json.load(open(sys.argv[1])), sys.argv[2], sys.argv[3])
           TFEOF
-          cat > /tmp/tf/tfmusic.py <<'TFEOF'
-          # Threaded Fields: a gentle music-box tune, different for each pattern (seeded). Free to use: it's made here.
-          import numpy as np, wave, random
+          cat > /tmp/tf/tfstarted.py <<'TFEOF'
+          # Style 2: "how it started -> how it's going" (12.5 s, beat drop at 4 s)
+          import math, os, zlib
+          import numpy as np, cv2
+          from PIL import Image
+          from tfstyle import *
+          import beat
+          
+          QUESTIONS = ["Would you stitch this?", "Who would you stitch this for?", "Would this go on your wall?", "Colour chart or black & white?", "What would you stitch next?"]
+          def question_for(slug, title): return QUESTIONS[(zlib.crc32((slug or title).encode()) // 3) % len(QUESTIONS)]
+          
+          def make(meta, cover_path, out):
+              slug = meta.get("slug") or meta["title"]; seed = zlib.crc32(slug.encode())
+              cols, empty, g, pal = window_colours(meta); p = meta["prev"]
+              syms = [c.get("sym") or "?" for c in p["pal"]]
+              S = 32
+              CH = chart(p["g"], p["w"], p["h"], pal, syms, S, False, p["x0"], p["y0"])
+              ST, _ = stitches(cols, S, empty)
+              LH, LW = ST.shape[:2]
+              cov = Image.open(cover_path); full = cover_grid(cov, meta["w"], meta["h"])
+              sfull = 16 if max(meta["w"], meta["h"]) <= 160 else 10
+              PIECE, _ = stitches(full, sfull)
+              FR, C, fbot = framed_piece(PIECE, seed % 97)
+              site = ("threadedfields.com", F("m", 34), 110, (255, 255, 255, 255), "pill")
+              cap1 = text_rgba([("how it started", F("b", 66), 240, (255, 255, 255, 255), "pill"), site])
+              cap2 = text_rgba([("how it's going", F("b", 66), 240, (255, 255, 255, 255), "pill"), site])
+              q = question_for(meta.get("slug"), meta["title"])
+              endt = [site]; y = fbot + 60
+              for l in wrap(meta["title"], F("serif", 64), 940): endt.append((l, F("serif", 64), y, (70, 44, 60, 255), None)); y += 78
+              endt += [(q, F("b", 48), y + 16, (60, 52, 40, 255), None), ("Get the pattern at threadedfields.com", F("m", 38), y + 96, (90, 70, 40, 255), None)]
+              END = text_rgba(endt); TOP = text_rgba([site])
+              def path(u):
+                  return (LW * (.3 + .4 * eio(u)), LH * (.5 - .05 * math.sin(u * math.pi)), LH * (0.98 - .25 * eio(u)))
+              T1, T2, T = 4.0, 9.0, 12.5
+              def endf(te):
+                  z = 1 + 1.3 * (1 - ease(te / 1.2)); M = cv2.getRotationMatrix2D(C, 0, z); f = cv2.warpAffine(FR, M, (W, H), borderMode=cv2.BORDER_REFLECT)
+                  a = ease((te - .6) / .6)
+                  return over(f, END, a) if a > 0 else over(f, TOP)
+              def frame(t, i):
+                  if t < T1:
+                      cx, cy, chh = path(t / T1); f = cam(CH, cx, cy, chh); f = over(f, cap1)
+                      if t > T1 - .25: f = flash(f, (t - (T1 - .25)) / .25 * .8)
+                      return f
+                  if t < T2:
+                      u = (t - T1) / (T2 - T1); cx, cy, chh = path(u)
+                      f = cam(ST, cx, cy, chh * (1 - .08 * math.exp(-(t - T1) * 6)))
+                      pos = -600 + u * (W + H + 1200); b = np.exp(-(((XX + YY * .6) - pos) / 220.) ** 2) * 38
+                      f = np.clip(f.astype(np.int16) + b[..., None].astype(np.int16), 0, 255).astype(np.uint8)
+                      if t < T1 + .18: f = flash(f, (1 - (t - T1) / .18) * .8)
+                      f = over(f, cap2)
+                      if t > T2 - .35: k = (t - (T2 - .35)) / .35; f = cv2.addWeighted(f, 1 - k, endf(0), k, 0)
+                      return f
+                  return endf(t - T2)
+              wav = out + ".wav"; beat.make(seed % 100000, T, T1, wav)
+              try: encode(frame, T, out, wav)
+              finally:
+                  if os.path.exists(wav): os.remove(wav)
+          TFEOF
+          cat > /tmp/tf/tfcine.py <<'TFEOF'
+          # Style 1: cinematic "From a picture to a cross-stitch" (23 s, piano and strings)
+          import math, os, zlib
+          import numpy as np, cv2
+          from PIL import Image
+          from tfstyle import *
+          import cmusic
+          
+          LV = {"easy": "Easy", "medium": "Medium", "detailed": "Detailed"}
+          
+          def make(meta, cover_path, out):
+              slug = meta.get("slug") or meta["title"]; seed = zlib.crc32(slug.encode()); rng = np.random.default_rng(seed % 1000)
+              cov = Image.open(cover_path).convert("RGB")
+              # "the picture": a soft painted version of the pattern, before it becomes stitches
+              base = cover_grid(cov, meta["w"], meta["h"]); k = max(6, int(1400 / max(meta["w"], meta["h"])))
+              pic = cv2.resize(base, (meta["w"] * k, meta["h"] * k), interpolation=cv2.INTER_CUBIC)
+              for _ in range(3): pic = cv2.bilateralFilter(pic, 9, 38, 9)
+              pic = cv2.GaussianBlur(pic, (0, 0), k * .22); pic = cv2.addWeighted(pic, 1.25, cv2.GaussianBlur(pic, (0, 0), 6), -.25, 0)
+              PH, PW = pic.shape[:2]
+              cols, empty, g, pal = window_colours(meta); p = meta["prev"]; syms = [c.get("sym") or "?" for c in p["pal"]]
+              S = 36
+              CH = chart(p["g"], p["w"], p["h"], pal, syms, S, True, p["x0"], p["y0"])
+              ST, _ = stitches(cols, S, empty); LH, LW = ST.shape[:2]
+              full = cover_grid(cov, meta["w"], meta["h"]); sfull = 16 if max(meta["w"], meta["h"]) <= 160 else 10
+              PIECE, _ = stitches(full, sfull); FR, FC, fbot = framed_piece(PIECE, seed % 97)
+              T = 23.0
+              # --- look: warm grade, vignette, grain, floating light motes, light leak (made at small size, then enlarged)
+              VIG = (1 - .38 * (((XX - W / 2) / (W * .75)) ** 2 + ((YY - H / 2) / (H * .7)) ** 2)).clip(.45, 1)[..., None].astype(np.float32)
+              GR = [rng.normal(0, 3, (H // 2, W // 2)).astype(np.float32) for _ in range(4)]
+              MOTES = rng.uniform(0, 1, (45, 5)); hw, hh = W // 4, H // 4
+              yq, xq = np.mgrid[0:hh, 0:hw]
+              def look(f, t, i, motes=0.7, leak=0.4):
+                  x = f.astype(np.float32)
+                  if motes > 0:
+                      ov = np.zeros((hh, hw), np.float32)
+                      for mx, my, s, v, ph in MOTES:
+                          px = int((mx * hw + math.sin(t * .5 + ph * 6) * 8) % hw); py = int((my * hh - t * (6 + v * 14)) % hh)
+                          cv2.circle(ov, (px, py), int(1 + s * 4), .4 + .5 * s, -1, cv2.LINE_AA)
+                      ov = cv2.resize(cv2.GaussianBlur(ov, (0, 0), 1.2), (W, H)); x += ov[..., None] * 110 * motes * np.array([1, .93, .8], np.float32)
+                  if leak > 0:
+                      cx = hw * (.2 + .6 * (0.5 + 0.5 * math.sin(t * .35))); cy = hh * .18
+                      gq = np.exp(-(((xq - cx) / 130.) ** 2 + ((yq - cy) / 170.) ** 2)).astype(np.float32)
+                      x += cv2.resize(gq, (W, H))[..., None] * leak * np.array([70, 38, 10], np.float32)
+                  x = x * np.array([1.05, 1.0, .94], np.float32) + 6; x = (x - 128) * 1.06 + 128; x *= VIG
+                  x += cv2.resize(GR[i % 4], (W, H))[..., None]
+                  return np.clip(x, 0, 255).astype(np.uint8)
+              def crop_pic(cx, cy, hh_):
+                  return cam(pic, cx, cy, hh_, cv2.INTER_CUBIC)
+              # the picture as a printed photo, floating over a blurred copy of itself
+              ps = min(880 / PW, 1000 / PH); PRW0, PRH0 = int(PW * ps), int(PH * ps)
+              prn = cv2.resize(base, (PRW0, PRH0), interpolation=cv2.INTER_CUBIC); prn = cv2.GaussianBlur(prn, (0, 0), max(1.0, PRW0 / meta["w"] * .38))
+              bd = 26; PRW, PRH = PRW0 + 2 * bd + 60, PRH0 + 2 * bd + 60
+              PRINT = np.zeros((PRH, PRW, 4), np.uint8)
+              shm = np.zeros((PRH, PRW), np.float32); cv2.rectangle(shm, (34, 44), (PRW - 26, PRH - 16), 1, -1); shm = cv2.GaussianBlur(shm, (0, 0), 12)
+              PRINT[..., 3] = (shm * 150).astype(np.uint8)
+              PRINT[30:30 + PRH0 + 2 * bd, 30:30 + PRW0 + 2 * bd, :3] = (250, 248, 242); PRINT[30:30 + PRH0 + 2 * bd, 30:30 + PRW0 + 2 * bd, 3] = 255
+              PRINT[30 + bd:30 + bd + PRH0, 30 + bd:30 + bd + PRW0, :3] = prn
+              bgs = cv2.resize(base, (W // 8, H // 8), interpolation=cv2.INTER_AREA) if False else cv2.resize(cv2.resize(base, (max(2, meta["w"] // 3), max(2, meta["h"] // 3)), interpolation=cv2.INTER_AREA), (W // 8, int(W // 8 * PH / PW)), interpolation=cv2.INTER_CUBIC)
+              BG1 = cam(cv2.GaussianBlur(bgs, (0, 0), 3), bgs.shape[1] / 2, bgs.shape[0] / 2, bgs.shape[0])
+              BG1 = (BG1.astype(np.float32) * .7 + 20).clip(0, 255).astype(np.uint8)
+              BG = (cv2.GaussianBlur(cv2.resize(crop_pic(PW / 2, PH / 2, PH), (W // 4, H // 4)), (0, 0), 8))
+              BG = (cv2.resize(BG, (W, H)).astype(np.float32) * .55).astype(np.uint8)
+              # --- phone
+              PHW, PHH = 620, 1240; PX, PY = (W - PHW) // 2, 300; SCR = (PX + 26, PY + 96, PX + PHW - 26, PY + PHH - 70)
+              from PIL import ImageDraw, ImageFilter
+              im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+              ImageDraw.Draw(sh).rounded_rectangle([PX + 10, PY + 24, PX + PHW + 10, PY + PHH + 24], 78, fill=(0, 0, 0, 150)); im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(24)))
+              d = ImageDraw.Draw(im); d.rounded_rectangle([PX, PY, PX + PHW, PY + PHH], 76, fill=(28, 26, 30, 255), outline=(90, 86, 92, 255), width=4)
+              d.rounded_rectangle([SCR[0], PY + 26, SCR[2], SCR[3]], 52, fill=(250, 246, 239, 255)); d.rounded_rectangle([PX + PHW / 2 - 70, PY + 36, PX + PHW / 2 + 70, PY + 66], 15, fill=(20, 18, 22, 255))
+              d.text((PX + PHW / 2, PY + 104), "Threaded Fields", font=F("serif", 34), fill=(63, 72, 48, 255), anchor="ma")
+              PHONE = np.array(im); sw, sh_ = SCR[2] - SCR[0], SCR[3] - (SCR[1] + 64)
+              sc = min(sw / PW, sh_ / PH); dw, dh = int(PW * sc), int(PH * sc)
+              pimg = cv2.resize(pic, (dw, dh), interpolation=cv2.INTER_AREA); pat = cv2.resize(full, (dw, dh), interpolation=cv2.INTER_NEAREST)
+              gw, gh = meta["w"], meta["h"]
+              def screen(u):
+                  if u <= 0: return pimg
+                  k = ease(u); cells = max(gw, int(lerp(dw, gw, k ** .5)))
+                  sm = cv2.resize(pimg, (cells, max(1, int(cells * dh / dw))), interpolation=cv2.INTER_AREA); img = cv2.resize(sm, (dw, dh), interpolation=cv2.INTER_NEAREST)
+                  if k > .6: img = cv2.addWeighted(img, 1 - (k - .6) / .4, pat, (k - .6) / .4, 0)
+                  if k > .7 and gw <= 160:
+                      gimg = img.copy(); cs = dw / gw
+                      for i in range(gw + 1): cv2.line(gimg, (int(i * cs), 0), (int(i * cs), dh), (90, 90, 90) if i % 10 == 0 else (165, 165, 165), 1)
+                      for j in range(gh + 1): cv2.line(gimg, (0, int(j * cs)), (dw, int(j * cs)), (90, 90, 90) if j % 10 == 0 else (165, 165, 165), 1)
+                      a = (k - .7) / .3 * .55; img = cv2.addWeighted(img, 1 - a, gimg, a, 0)
+                  return img
+              # --- colour key cards (the most used colours in the close-up)
+              order = sorted(range(len(pal)), key=lambda v: -(g == v).sum())[:5]
+              def cards(u):
+                  im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im); n = len(order); x0 = (W - (n * 176 + (n - 1) * 20)) // 2
+                  for k, v in enumerate(order):
+                      a = ease(u * 1.6 - k * .15)
+                      if a <= 0: continue
+                      y = int(900 + (1 - a) * 160); x = x0 + k * 196; c = pal[v]; A = int(255 * a)
+                      d.rounded_rectangle([x, y, x + 176, y + 220], 22, fill=(253, 250, 244, int(235 * a)), outline=(214, 200, 176, A), width=2)
+                      d.rounded_rectangle([x + 18, y + 18, x + 158, y + 108], 14, fill=c + (A,))
+                      d.text((x + 88, y + 64), syms[v], font=F("sym", 40), fill=((255, 255, 255) if lum(c) < 140 else (30, 30, 30)) + (A,), anchor="mm")
+                      d.text((x + 88, y + 124), "DMC " + str(p["pal"][v].get("code", "")), font=F("b", 28), fill=(50, 44, 36, A), anchor="ma")
+                      nm = str(p["pal"][v].get("name", "")); fn = F("r", 20)
+                      while d.textlength(nm, font=fn) > 160 and len(nm) > 4: nm = nm[:-2].rstrip() + "…" if not nm.endswith("…") else nm[:-2].rstrip() + "…"
+                      d.text((x + 88, y + 166), nm, font=fn, fill=(110, 100, 86, A), anchor="ma")
+                  return np.array(im)
+              # --- words
+              SHADE = (np.clip((YY - 1150) / 500., 0, 1) * .62)[..., None].astype(np.float32)
+              def sub(t_): f = F("serif", 70); return text_rgba([(l, f, 1440 + k * 88, (255, 255, 255, 255), "glow") for k, l in enumerate(wrap(t_, f, 900))])
+              SUBS = [(0.3, 2.6, sub("Have you ever seen something so beautiful…")), (2.6, 4.9, sub("…you wished you could stitch it?")),
+                      (5.6, 9.6, sub("Well… now you can.")), (10.2, 15.2, sub("Turn your favourite pictures into your very own cross-stitch patterns.")),
+                      (15.8, 19.8, sub("Because inspiration is everywhere."))]
+              SITE = text_rgba([("threadedfields.com", F("m", 34), 110, (255, 255, 255, 240), "glow")])
+              lv = LV.get(meta.get("level") or "", ""); price = meta.get("price") or ""
+              endl = []; y = fbot + 50
+              for l in wrap(meta["title"], F("serif", 76), 960): endl.append((l, F("serif", 76), y, (255, 255, 255, 255), "glow")); y += 92
+              info = "  ·  ".join([b for b in [lv, price] if b])
+              if info: endl.append((info, F("b", 42), y + 10, (255, 236, 200, 255), "glow")); y += 66
+              endl += [("Get this pattern, or make your own", F("m", 38), y + 14, (255, 250, 240, 255), "glow"), ("threadedfields.com", F("b", 46), y + 72, (255, 236, 200, 255), "glow")]
+              END = text_rgba(endl)
+              def frame(t, i):
+                  if t < 5.2:
+                      u = t / 5.2; f = BG1.copy()
+                      z = lerp(1.0, 1.12, eio(u)); ang = lerp(-3.0, -0.8, eio(u))
+                      M = cv2.getRotationMatrix2D((PRW / 2, PRH / 2), ang, z); M[0, 2] += W / 2 - PRW / 2; M[1, 2] += 820 - PRH / 2 + lerp(30, -10, eio(u))
+                      pr = cv2.warpAffine(PRINT, M, (W, H), flags=cv2.INTER_LINEAR, borderValue=(0, 0, 0, 0))
+                      f = over(f, pr); f = look(f, t, i, .7, .5)
+                  elif t < 10.0:
+                      u = (t - 5.2) / 4.8; f = over(BG.copy(), PHONE); img = screen(max(0, (u - .3) / .6))
+                      x0 = SCR[0] + (sw - dw) // 2; y0 = SCR[1] + 64 + (sh_ - dh) // 2; f[y0:y0 + dh, x0:x0 + dw] = img
+                      z = lerp(1.9, 1.0, ease(u / .35))
+                      if z > 1.0001: M = cv2.getRotationMatrix2D((W / 2, y0 + dh / 2), 0, z); f = cv2.warpAffine(f, M, (W, H), borderMode=cv2.BORDER_REFLECT)
+                      if .3 < u < .34: f = flash(f, .5)
+                      f = look(f, t, i, .5, .3)
+                  elif t < 15.6:
+                      u = (t - 10.0) / 5.6; f = cam(CH, lerp(LW * .3, LW * .7, eio(u)), LH * .5, lerp(LH * 1.0, LH * .72, eio(u)))
+                      if t < 10.5: f = flash(f, (1 - (t - 10.0) / .5) * .7)
+                      f = look(f, t, i, 0, .25); f = over(f, cards(max(0, (u - .35) / .5)))
+                  elif t < 20.2:
+                      u = (t - 15.6) / 4.6
+                      if u < .55:
+                          v = u / .55; f = cam(ST, lerp(LW * .7, LW * .35, eio(v)), LH * .5, lerp(LH * .72, LH * .98, eio(v)))
+                          pos = -600 + v * (W + H + 1200); b = np.exp(-(((XX + YY * .6) - pos) / 240.) ** 2) * 40
+                          f = np.clip(f.astype(np.float32) + b[..., None], 0, 255).astype(np.uint8)
+                          if t < 15.9: f = flash(f, (1 - (t - 15.6) / .3) * .8)
+                          if v > .8: k = (v - .8) / .2; M = cv2.getRotationMatrix2D(FC, 0, 3.2); f = cv2.addWeighted(f, 1 - k, cv2.warpAffine(FR, M, (W, H), borderMode=cv2.BORDER_REFLECT), k, 0)
+                      else:
+                          v = (u - .55) / .45; M = cv2.getRotationMatrix2D(FC, 0, lerp(3.2, 1.0, ease(v))); f = cv2.warpAffine(FR, M, (W, H), borderMode=cv2.BORDER_REFLECT)
+                      f = look(f, t, i, 0, .5)
+                  else:
+                      f = look(FR.copy(), t, i, .5, .5); k = ease((t - 20.2) / .8)
+                      f = (f.astype(np.float32) * (1 - SHADE * k)).astype(np.uint8); f = over(f, END, k)
+                      if t > T - .6: f = (f.astype(np.float32) * (T - t) / .6).astype(np.uint8)
+                  for a, b, im_ in SUBS:
+                      if a <= t < b:
+                          al = min(ease((t - a) / .35), ease((b - t) / .35)); f = (f.astype(np.float32) * (1 - SHADE * al)).astype(np.uint8); f = over(f, im_, al)
+                  f = over(f, SITE, .92)
+                  if t < .5: f = (f.astype(np.float32) * (t / .5)).astype(np.uint8)
+                  return f
+              wav = out + ".wav"; cmusic.make(wav, T, 15.6, seed)
+              try: encode(frame, T, out, wav)
+              finally:
+                  if os.path.exists(wav): os.remove(wav)
+          TFEOF
+          cat > /tmp/tf/tfnarr.py <<'TFEOF'
+          # Style 1 (narrated): the cinematic video with the Threaded Fields voice, subtitles and the soft melody.
+          # Voice clips live in the website's voice/ folder: intro-1, <pattern>, look-1, track-1, own-1, end-1 (mp3) + melody.mp3
+          import math, os, re, zlib, subprocess, json
+          import numpy as np, cv2
+          from PIL import Image, ImageDraw, ImageFilter
+          from tfstyle import *
+
+          LV = {"easy": "Easy", "medium": "Medium", "detailed": "Detailed"}
           SR = 44100
-          def note_hz(n): return 440.0 * 2 ** ((n - 69) / 12)
-          def tone(n, dur, vol, kind="box"):
-              t = np.arange(int(SR * dur)) / SR; f = note_hz(n)
-              if kind == "box":
-                  w = np.sin(2*np.pi*f*t) + .28*np.sin(2*np.pi*2*f*t) + .08*np.sin(2*np.pi*3.01*f*t) + .05*np.sin(2*np.pi*4.2*f*t)
-                  env = np.exp(-t * 3.2) * np.minimum(1, t / .004)
-              else:  # soft pad
-                  w = np.sin(2*np.pi*f*t) + .15*np.sin(2*np.pi*2*f*t)
-                  env = np.minimum(1, t / .35) * np.exp(-t * .9)
-              return w * env * vol
-          PROGS = [[0, 7, 9, 5], [0, 5, 9, 7], [9, 5, 0, 7], [0, 9, 5, 7]]
-          def chord(root, minor): return [root, root + (3 if minor else 4), root + 7]
-          def make(seed, length, path):
-              r = random.Random(seed); key = 60 + r.choice([0, 2, 5, 7, -3]); prog = r.choice(PROGS); bpm = r.choice([76, 80, 84, 88])
-              beat = 60 / bpm; bar = beat * 4; out = np.zeros(int(SR * (length + 3)))
-              pats = [[0, 1, 2, 1, 3, 2, 1, 2], [0, 2, 1, 2, 3, 1, 2, 1], [0, 1, 2, 3, 2, 1, 2, 1]]; pat = r.choice(pats)
-              t0 = 0.0; b = 0
-              while t0 < length:
-                  deg = prog[b % 4]; root = key + deg; minor = deg in (9, 2, 4)
-                  tri = chord(root, minor); notes = tri + [tri[0] + 12]
-                  for k, p in enumerate(pat):  # eighth-note arpeggio
-                      st = t0 + k * beat / 2
-                      if st >= length: break
-                      n = notes[p] + 12; v = .16 if k % 2 == 0 else .11
-                      s = tone(n, 2.2, v); i = int(st * SR); out[i:i + len(s)] += s[:len(out) - i]
-                  s = tone(root - 12, bar + .8, .10, "pad"); i = int(t0 * SR); out[i:i + len(s)] += s[:len(out) - i]
-                  if b % 2 == 1:  # little melody note on top
-                      s = tone(tri[2] + 24 if r.random() < .5 else tri[1] + 24, 2.5, .07); i = int((t0 + beat * 2) * SR); out[i:i + len(s)] += s[:len(out) - i]
-                  t0 += bar; b += 1
-              # soft room echo
-              for dl, g in ((.23, .25), (.41, .14), (.67, .08)):
-                  k = int(dl * SR); out[k:] += out[:-k] * g
-              out = out[:int(SR * length)]
-              fade = np.ones_like(out); fi = int(SR * .4); fo = int(SR * 1.8)
-              fade[:fi] = np.linspace(0, 1, fi); fade[-fo:] = np.linspace(1, 0, fo); out *= fade
-              out = out / (np.abs(out).max() + 1e-9) * .5
-              pcm = (np.repeat(out[:, None], 2, 1) * 32767).astype("<i2")
+          LINES = {"intro-1": "Your next cross stitch might already be waiting.",
+                   "look-1": "Look closer… every stitch, every colour.",
+                   "track-1": "Print it, or stitch it in the app and tick off every stitch.",
+                   "own-1": "You can even make your own pattern from any picture.",
+                   "end-1": "Find it at Threaded Fields dot com."}
+          VOICE_DIR = os.environ.get("TF_VOICE", "voice")
+
+          def load(path):
+              out = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-f", "s16le", "-ac", "1", "-ar", str(SR), "-"], capture_output=True, check=True).stdout
+              return np.frombuffer(out, "<i2").astype(np.float32) / 32768.
+
+          def speech_parts(a):
+              """split a clip into spoken parts at pauses (>= .15 s quiet)"""
+              win = int(.02 * SR); n = len(a) // win
+              e = np.sqrt((a[:n * win].reshape(n, win) ** 2).mean(1)); thr = max(1e-4, e.max() * 10 ** (-32 / 20))
+              on = e > thr; parts = []; i = 0
+              while i < n:
+                  if on[i]:
+                      j = i
+                      while j < n and (on[j] or (j + 8 < n and on[j:j + 8].any())): j += 1
+                      parts.append((i * win / SR, j * win / SR)); i = j
+                  else: i += 1
+              return parts or [(0, len(a) / SR)]
+
+          def word_chunks(text, parts):
+              """share the words between the spoken parts by length, for subtitles that follow the voice"""
+              words = text.split(); total = sum(b - a for a, b in parts); out = []; k = 0
+              for pi, (a, b) in enumerate(parts):
+                  if pi == len(parts) - 1: take = len(words) - k
+                  else: take = max(1, round(len(words) * (b - a) / total))
+                  take = min(take, len(words) - k - (len(parts) - pi - 1))
+                  if take <= 0: continue
+                  out.append((a, b, " ".join(words[k:k + take]))); k += take
+              return _fix_addr(out)
+
+          def _fix_addr(out):
+              """the voice says "Threaded Fields dot com"; the subtitle shows threadedfields.com"""
+              words = []; owner = []
+              for ci, (a, b, t) in enumerate(out):
+                  for w in t.split(): words.append(w); owner.append(ci)
+              i = 0; new = [[] for _ in out]
+              while i < len(words):
+                  if [w.lower() for w in words[i:i+3]] == ["threaded", "fields", "dot"] and i + 3 < len(words) and words[i+3].lower().startswith("com"):
+                      new[owner[i]].append("threadedfields.com" + words[i+3][3:]); i += 4
+                  else:
+                      new[owner[i]].append(words[i]); i += 1
+              res = []
+              for (a, b, _), w in zip(out, new):
+                  if w: res.append([a, b, " ".join(w)])
+                  elif res: res[-1][1] = b   # keep the last words on screen while she finishes
+              return [tuple(r) for r in res]
+
+          def make(meta, cover_path, out):
+              slug = meta.get("slug") or meta["title"]; seed = zlib.crc32(slug.encode()); rng = np.random.default_rng(seed % 1000)
+              lv = LV.get(meta.get("level") or "", "")
+              # ---------- sound: the voice clips in order, the melody underneath ----------
+              name_f = os.path.join(VOICE_DIR, slug + ".mp3")
+              texts = dict(LINES)
+              try: texts.update(json.load(open(os.path.join(VOICE_DIR, "lines.json"), encoding="utf-8")))
+              except Exception: pass
+              def pick(base, n):  # several recordings of each line take turns, so videos differ
+                  have = sorted(k for k in texts if re.fullmatch(base + r"-\d+", k) and os.path.exists(os.path.join(VOICE_DIR, k + ".mp3")))
+                  return have[(seed // n) % len(have)] if have else base + "-1"
+              order = [pick("intro", 1)] + ([slug] if os.path.exists(name_f) else []) + [pick("look", 7), pick("track", 11), pick("own", 13), pick("end", 17)]
+              texts[slug] = f"This is {meta['title']}, " + ("an " if lv.lower().startswith(("a", "e", "i", "o", "u")) else "a ") + (lv.lower() or "cross stitch") + " pattern."
+              t = 0.6; segs = []; voice = []
+              for k in order:
+                  a = load(os.path.join(VOICE_DIR, k + ".mp3")); parts = speech_parts(a)
+                  segs.append({"key": k, "t0": t, "t1": t + len(a) / SR, "subs": [(t + x, t + y, s) for x, y, s in word_chunks(texts[k], parts)]})
+                  voice.append((t, a)); t += len(a) / SR + .35
+                  if k.startswith("intro") and slug not in order: t += 3.4  # no name clip yet: time for the name on screen
+              T = t + 1.6
+              N = int(T * SR); vt = np.zeros(N, np.float32)
+              for t0, a in voice: i = int(t0 * SR); vt[i:i + len(a)] += a[:N - i]
+              mel = load(os.path.join(VOICE_DIR, "melody.mp3"))
+              if len(mel) < N:  # loop with a 2 s crossfade
+                  xf = 2 * SR; m = mel.copy()
+                  while len(m) < N:
+                      fade = np.linspace(0, 1, xf, dtype=np.float32); tail = m[-xf:] * (1 - fade) + mel[:xf] * fade; m = np.concatenate([m[:-xf], tail, mel[xf:]])
+                  mel = m
+              mel = mel[:N]
+              env = np.convolve((np.abs(vt) > .01).astype(np.float32), np.ones(int(.3 * SR), np.float32) / int(.3 * SR), "same")
+              duck = 1 - .6 * np.clip(env * 4, 0, 1)
+              mix = vt * 1.0 + mel * .5 * duck
+              fo = int(1.4 * SR); mix[-fo:] *= np.linspace(1, 0, fo); fi = int(.4 * SR); mix[:fi] *= np.linspace(0, 1, fi)
+              wav = out + ".wav"
+              pcm = (np.clip(mix / (np.abs(mix).max() + 1e-9) * .9, -1, 1) * 32767).astype("<i2")
+              import wave
+              with wave.open(wav, "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
+              # ---------- pictures ----------
+              cov = Image.open(cover_path).convert("RGB"); base = cover_grid(cov, meta["w"], meta["h"])
+              cols, empty, g, pal = window_colours(meta); p = meta["prev"]; syms = [c.get("sym") or "?" for c in p["pal"]]
+              S = 36; CH = chart(p["g"], p["w"], p["h"], pal, syms, S, True, p["x0"], p["y0"]); ST, _ = stitches(cols, S, empty); LH, LW = ST.shape[:2]
+              sfull = 16 if max(meta["w"], meta["h"]) <= 160 else 10; PIECE, _ = stitches(base, sfull); FR, FC, fbot = framed_piece(PIECE, seed % 97)
+              PW, PH = meta["w"] * 10, meta["h"] * 10
+              ps = min(880 / PW, 1000 / PH); PRW0, PRH0 = int(PW * ps), int(PH * ps)
+              prn = cv2.resize(base, (PRW0, PRH0), interpolation=cv2.INTER_CUBIC); prn = cv2.GaussianBlur(prn, (0, 0), max(1.0, PRW0 / meta["w"] * .38))
+              bd = 26; PRW, PRH = PRW0 + 2 * bd + 60, PRH0 + 2 * bd + 60; PRINT = np.zeros((PRH, PRW, 4), np.uint8)
+              shm = np.zeros((PRH, PRW), np.float32); cv2.rectangle(shm, (34, 44), (PRW - 26, PRH - 16), 1, -1); PRINT[..., 3] = (cv2.GaussianBlur(shm, (0, 0), 12) * 150).astype(np.uint8)
+              PRINT[30:30 + PRH0 + 2 * bd, 30:30 + PRW0 + 2 * bd, :3] = (250, 248, 242); PRINT[30:30 + PRH0 + 2 * bd, 30:30 + PRW0 + 2 * bd, 3] = 255
+              PRINT[30 + bd:30 + bd + PRH0, 30 + bd:30 + bd + PRW0, :3] = prn
+              bgs = cv2.resize(cv2.resize(base, (max(2, meta["w"] // 3), max(2, meta["h"] // 3)), interpolation=cv2.INTER_AREA), (W // 8, int(W // 8 * PH / PW)), interpolation=cv2.INTER_CUBIC)
+              BG1 = cam(cv2.GaussianBlur(bgs, (0, 0), 3), bgs.shape[1] / 2, bgs.shape[0] / 2, bgs.shape[0]); BG1 = (BG1.astype(np.float32) * .7 + 20).clip(0, 255).astype(np.uint8)
+              # phone
+              PHW, PHH = 620, 1240; PX, PY = (W - PHW) // 2, 330; SCR = (PX + 26, PY + 96, PX + PHW - 26, PY + PHH - 70)
+              im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+              ImageDraw.Draw(sh).rounded_rectangle([PX + 10, PY + 24, PX + PHW + 10, PY + PHH + 24], 78, fill=(0, 0, 0, 150)); im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(24)))
+              d = ImageDraw.Draw(im); d.rounded_rectangle([PX, PY, PX + PHW, PY + PHH], 76, fill=(28, 26, 30, 255), outline=(90, 86, 92, 255), width=4)
+              d.rounded_rectangle([SCR[0], PY + 26, SCR[2], SCR[3]], 52, fill=(250, 246, 239, 255)); d.rounded_rectangle([PX + PHW / 2 - 70, PY + 36, PX + PHW / 2 + 70, PY + 66], 15, fill=(20, 18, 22, 255))
+              d.text((PX + PHW / 2, PY + 104), "Threaded Fields", font=F("serif", 34), fill=(63, 72, 48, 255), anchor="ma")
+              PHONE = np.array(im); sw, sh_ = SCR[2] - SCR[0], SCR[3] - (SCR[1] + 64)
+              sc = min(sw / PW, sh_ / PH); dw, dh = int(PW * sc), int(PH * sc)
+              pimg = cv2.GaussianBlur(cv2.resize(base, (dw, dh), interpolation=cv2.INTER_CUBIC), (0, 0), max(1.0, dw / meta["w"] * .38))
+              pat = cv2.resize(base, (dw, dh), interpolation=cv2.INTER_NEAREST); gw, gh = meta["w"], meta["h"]
+              def screen(u):
+                  if u <= 0: return pimg
+                  k = ease(u); img = cv2.addWeighted(pimg, 1 - k, pat, k, 0)
+                  if k > .5 and gw <= 160:
+                      gi = img.copy(); cs = dw / gw
+                      for i in range(gw + 1): cv2.line(gi, (int(i * cs), 0), (int(i * cs), dh), (90, 90, 90) if i % 10 == 0 else (165, 165, 165), 1)
+                      for j in range(gh + 1): cv2.line(gi, (0, int(j * cs)), (dw, int(j * cs)), (90, 90, 90) if j % 10 == 0 else (165, 165, 165), 1)
+                      a = (k - .5) / .5 * .55; img = cv2.addWeighted(img, 1 - a, gi, a, 0)
+                  return img
+              BGB = (cv2.resize(cv2.GaussianBlur(cv2.resize(BG1, (W // 4, H // 4)), (0, 0), 6), (W, H)).astype(np.float32) * .8).astype(np.uint8)
+              order_c = sorted(range(len(pal)), key=lambda v: -(g == v).sum())[:5]
+              def cards(u):
+                  im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im); n = len(order_c); x0 = (W - (n * 176 + (n - 1) * 20)) // 2
+                  for k, v in enumerate(order_c):
+                      a = ease(u * 1.6 - k * .15)
+                      if a <= 0: continue
+                      y = int(880 + (1 - a) * 160); x = x0 + k * 196; c = pal[v]; A = int(255 * a)
+                      d.rounded_rectangle([x, y, x + 176, y + 220], 22, fill=(253, 250, 244, int(235 * a)), outline=(214, 200, 176, A), width=2)
+                      d.rounded_rectangle([x + 18, y + 18, x + 158, y + 108], 14, fill=c + (A,))
+                      d.text((x + 88, y + 64), syms[v], font=F("sym", 40), fill=((255, 255, 255) if lum(c) < 140 else (30, 30, 30)) + (A,), anchor="mm")
+                      d.text((x + 88, y + 124), "DMC " + str(p["pal"][v].get("code", "")), font=F("b", 28), fill=(50, 44, 36, A), anchor="ma")
+                      nm = str(p["pal"][v].get("name", "")); fn = F("r", 20)
+                      while d.textlength(nm, font=fn) > 160 and len(nm) > 4: nm = nm[:-2].rstrip() + "…" if not nm.endswith("…") else nm[:-2].rstrip() + "…"
+                      d.text((x + 88, y + 166), nm, font=fn, fill=(110, 100, 86, A), anchor="ma")
+                  return np.array(im)
+              # look
+              VIG = (1 - .38 * (((XX - W / 2) / (W * .75)) ** 2 + ((YY - H / 2) / (H * .7)) ** 2)).clip(.45, 1)[..., None].astype(np.float32)
+              GR = [rng.normal(0, 3, (H // 2, W // 2)).astype(np.float32) for _ in range(4)]; MOT = rng.uniform(0, 1, (45, 5)); hw, hh = W // 4, H // 4; yq, xq = np.mgrid[0:hh, 0:hw]
+              def look(f, t, i, motes=.6, leak=.4):
+                  x = f.astype(np.float32)
+                  if motes > 0:
+                      ov = np.zeros((hh, hw), np.float32)
+                      for mx, my, s, v, ph in MOT:
+                          cv2.circle(ov, (int((mx * hw + math.sin(t * .5 + ph * 6) * 8) % hw), int((my * hh - t * (6 + v * 14)) % hh)), int(1 + s * 4), .4 + .5 * s, -1, cv2.LINE_AA)
+                      x += cv2.resize(cv2.GaussianBlur(ov, (0, 0), 1.2), (W, H))[..., None] * 110 * motes * np.array([1, .93, .8], np.float32)
+                  if leak > 0:
+                      cx = hw * (.2 + .6 * (.5 + .5 * math.sin(t * .35))); gq = np.exp(-(((xq - cx) / 130.) ** 2 + ((yq - hh * .18) / 170.) ** 2)).astype(np.float32)
+                      x += cv2.resize(gq, (W, H))[..., None] * leak * np.array([70, 38, 10], np.float32)
+                  x = x * np.array([1.05, 1.0, .94], np.float32) + 6; x = (x - 128) * 1.06 + 128; x *= VIG; x += cv2.resize(GR[i % 4], (W, H))[..., None]
+                  return np.clip(x, 0, 255).astype(np.uint8)
+              # words on screen
+              SHADE = (np.clip((YY - 1180) / 480., 0, 1) * .6)[..., None].astype(np.float32)
+              def capt(s):
+                  f = F("b", 54); ls = wrap(s, f, 900); im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im); y = 1500
+                  for l in ls:
+                      tw = d.textlength(l, font=f); d.rounded_rectangle([W / 2 - tw / 2 - 22, y - 8, W / 2 + tw / 2 + 22, y + 70], 18, fill=(30, 26, 28, 190))
+                      d.text((W / 2, y), l, font=f, fill=(255, 255, 255, 255), anchor="ma"); y += 84
+                  return np.array(im)
+              SUBS = [(a, b, capt(s)) for sg in segs for a, b, s in sg["subs"]]
+              SITE = text_rgba([("threadedfields.com", F("m", 34), 110, (255, 255, 255, 240), "glow")])
+              NAME = []; y = 190
+              for l in wrap(meta["title"], F("serif", 74), 960): NAME.append((l, F("serif", 74), y, (255, 255, 255, 255), "glow")); y += 88
+              info = "  ·  ".join([b for b in [lv, meta.get("price") or ""] if b])
+              if info: NAME.append((info, F("b", 40), y + 6, (255, 236, 200, 255), "glow"))
+              NAME = text_rgba(NAME)
+              endl = []; y = fbot + 40
+              for l in wrap(meta["title"], F("serif", 72), 960): endl.append((l, F("serif", 72), y, (255, 255, 255, 255), "glow")); y += 86
+              if info: endl.append((info, F("b", 40), y + 6, (255, 236, 200, 255), "glow"))
+              END = text_rgba(endl)
+              # timeline from the voice
+              def seg(k): return next(s for s in segs if s["key"] == k)
+              t_name0 = segs[0]["t1"] + .1; n0 = len(segs) - 4
+              t_look0 = segs[n0]["t0"] - .15; t_track0 = segs[n0 + 1]["t0"] - .15; t_own0 = segs[n0 + 2]["t0"] - .15; t_end0 = segs[n0 + 3]["t0"] - .15
+              def frame(t, i):
+                  if t < t_name0:                      # the picture, as a floating print
+                      u = t / t_name0; f = BG1.copy(); M = cv2.getRotationMatrix2D((PRW / 2, PRH / 2), lerp(-3, -.8, eio(u)), lerp(1, 1.1, eio(u)))
+                      M[0, 2] += W / 2 - PRW / 2; M[1, 2] += 820 - PRH / 2 + lerp(30, -10, eio(u))
+                      f = over(f, cv2.warpAffine(PRINT, M, (W, H), borderValue=(0, 0, 0, 0))); f = look(f, t, i, .7, .5)
+                  elif t < t_look0:                    # the name, the phone, the picture becoming a pattern
+                      u = (t - t_name0) / (t_look0 - t_name0); f = over(BGB.copy(), PHONE); img = screen(max(0, (u - .25) / .6))
+                      x0 = SCR[0] + (sw - dw) // 2; y0 = SCR[1] + 64 + (sh_ - dh) // 2; f[y0:y0 + dh, x0:x0 + dw] = img
+                      z = lerp(1.6, 1.0, ease(u / .3))
+                      if z > 1.0001: M = cv2.getRotationMatrix2D((W / 2, y0 + dh / 2), 0, z); f = cv2.warpAffine(f, M, (W, H), borderMode=cv2.BORDER_REFLECT)
+                      f = look(f, t, i, .5, .3); f = over(f, NAME, ease((t - t_name0 - .2) / .5))
+                  elif t < t_track0:                   # look closer: the chart and colours
+                      u = (t - t_look0) / (t_track0 - t_look0); f = cam(CH, lerp(LW * .3, LW * .7, eio(u)), LH * .5, lerp(LH * 1.0, LH * .7, eio(u)))
+                      if t < t_look0 + .45: f = flash(f, (1 - (t - t_look0) / .45) * .7)
+                      f = look(f, t, i, 0, .25); f = over(f, cards(max(0, (u - .25) / .55)))
+                  elif t < t_own0:                     # stitch it: real-looking stitches
+                      u = (t - t_track0) / (t_own0 - t_track0); f = cam(ST, lerp(LW * .7, LW * .35, eio(u)), LH * .5, lerp(LH * .72, LH * .98, eio(u)))
+                      pos = -600 + u * (W + H + 1200); b = np.exp(-(((XX + YY * .6) - pos) / 240.) ** 2) * 40
+                      f = np.clip(f.astype(np.float32) + b[..., None], 0, 255).astype(np.uint8)
+                      if t < t_track0 + .3: f = flash(f, (1 - (t - t_track0) / .3) * .8)
+                      if u > .85: k = (u - .85) / .15; M = cv2.getRotationMatrix2D(FC, 0, 3.2); f = cv2.addWeighted(f, 1 - k, cv2.warpAffine(FR, M, (W, H), borderMode=cv2.BORDER_REFLECT), k, 0)
+                      f = look(f, t, i, 0, .4)
+                  elif t < t_end0:                     # pull back to the framed piece
+                      u = (t - t_own0) / (t_end0 - t_own0); M = cv2.getRotationMatrix2D(FC, 0, lerp(3.2, 1.0, ease(u / .7))); f = cv2.warpAffine(FR, M, (W, H), borderMode=cv2.BORDER_REFLECT)
+                      f = look(f, t, i, .3, .5)
+                  else:                                # the end: name, level, price, website
+                      f = look(FR.copy(), t, i, .5, .5); k = ease((t - t_end0) / .6); f = over(f, END, k)
+                      if t > T - .6: f = (f.astype(np.float32) * (T - t) / .6).astype(np.uint8)
+                  for a, b, im_ in SUBS:
+                      if a - .05 <= t < b + .25:
+                          al = min(ease((t - a + .05) / .15), ease((b + .25 - t) / .2)); f = (f.astype(np.float32) * (1 - SHADE * al)).astype(np.uint8); f = over(f, im_, al)
+                  f = over(f, SITE, .92)
+                  if t < .4: f = (f.astype(np.float32) * (t / .4)).astype(np.uint8)
+                  return f
+              try:
+                  tmp = out + ".v.mp4"; encode(frame, T, tmp, wav)
+                  # bring the sound up to the usual social media loudness
+                  subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp, "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-movflags", "+faststart", out + ".tmp.mp4"], check=True)
+                  os.replace(out + ".tmp.mp4", out)
+              finally:
+                  for f_ in (wav, out + ".v.mp4"):
+                      if os.path.exists(f_): os.remove(f_)
+
+          def missing(slugs):
+              return [s for s in slugs if not os.path.exists(os.path.join(VOICE_DIR, s + ".mp3"))]
+          TFEOF
+          cat > /tmp/tf/beat.py <<'TFEOF'
+          # Upbeat backing track with a build and a drop (made here, free to use).
+          import numpy as np, wave, random, sys
+          from scipy.signal import butter, lfilter
+          SR = 44100
+          def lp(x, f, o=2): b, a = butter(o, f / (SR / 2), "low"); return lfilter(b, a, x)
+          def hp(x, f, o=2): b, a = butter(o, f / (SR / 2), "high"); return lfilter(b, a, x)
+          def bp(x, lo, hi): b, a = butter(2, [lo / (SR / 2), hi / (SR / 2)], "band"); return lfilter(b, a, x)
+          def hz(n): return 440 * 2 ** ((n - 69) / 12)
+          def env(n, a, d): t = np.arange(n) / SR; return np.minimum(1, t / max(a, 1e-4)) * np.exp(-t / d)
+          def kick(): n = int(.45 * SR); t = np.arange(n) / SR; f = 45 + 95 * np.exp(-t * 28); ph = 2 * np.pi * np.cumsum(f) / SR; return np.sin(ph) * env(n, .002, .18) * 1.0 + np.random.randn(n) * env(n, .0005, .004) * .3
+          def snare(): n = int(.3 * SR); r = np.random.randn(n); return bp(r, 1200, 5000) * env(n, .001, .09) * .6 + np.sin(2 * np.pi * 185 * np.arange(n) / SR) * env(n, .001, .06) * .5
+          def hat(o=False): n = int((.25 if o else .06) * SR); return hp(np.random.randn(n), 7000) * env(n, .0005, .09 if o else .018) * .16
+          def clap(): n = int(.3 * SR); r = bp(np.random.randn(n), 900, 5000); e = sum(env(n, .001, .012) * (np.arange(n) >= int(k * .011 * SR)) for k in range(3)) + env(n, .001, .1) * .6; return r * e * .7
+          def saw(f, n, det=(0, .12, -.12)):
+              t = np.arange(n) / SR; return sum(2 * ((t * f * 2 ** (d / 12)) % 1) - 1 for d in det) / len(det)
+          def pluck(note, dur, v):
+              n = int(dur * SR); t = np.arange(n) / SR; f = hz(note)
+              w = np.sin(2 * np.pi * f * t) + .4 * np.sin(4 * np.pi * f * t) + .15 * np.sin(6 * np.pi * f * t)
+              return w * env(n, .003, .22) * v
+          def add(buf, x, t):
+              i = int(t * SR); j = min(len(buf), i + len(x)); buf[i:j] += x[:j - i]
+          
+          def make(seed, length, drop, path, bpm=120):
+              rng = random.Random(seed); np.random.seed(seed % 2**31)
+              key = 57 + rng.choice([0, 2, 3, 5, -2])  # A-ish
+              prog = rng.choice([[0, -4, 3, -2], [0, 5, -3, -5], [0, -3, 5, -5], [0, 3, -2, 5]])
+              beat = 60 / bpm; bar = beat * 4
+              L = int((length + 1) * SR); drums = np.zeros(L); music = np.zeros(L); bassb = np.zeros(L); fx = np.zeros(L)
+              K, Sn, Hh, Ho, Cl = kick(), snare(), hat(), hat(True), clap()
+              nb = int(length / beat) + 1
+              for b in range(nb):
+                  t = b * beat; bar_i = int(t // bar); deg = prog[bar_i % 4]; root = key + deg
+                  minor = deg in (-3, 9, -5 + 12) or deg == -3
+                  chord = [root, root + (3 if minor else 4), root + 7]
+                  if t < drop - 1e-6:
+                      # intro: soft plucks + light kick on 1 and 3, filtered
+                      for k in range(2):
+                          tt = t + k * beat / 2; nn = chord[(b * 2 + k) % 3] + 12
+                          add(music, pluck(nn, .5, .32), tt)
+                      if b % 2 == 0: add(drums, K * .45, t)
+                      add(drums, Hh * .5, t + beat / 2)
+                  else:
+                      add(drums, K, t)
+                      if b % 2 == 1: add(drums, Sn * .8 + 0, t); add(drums, Cl * .8, t)
+                      add(drums, Hh, t + beat / 2); add(drums, Hh * .6, t + beat / 4); add(drums, Hh * .6, t + 3 * beat / 4)
+                      if b % 4 == 3: add(drums, Ho, t + beat / 2)
+                      # bass: root on offbeats, octave pops
+                      for k, o in ((0, 0), (.5, 0), (.75, 12)):
+                          n = int(beat * .24 * SR); x = lp(saw(hz(root - 24 + o), n, (0,)), 900) * env(n, .003, .12) * .6
+                          add(bassb, x, t + k * beat)
+                      # plucky arp double-time
+                      for k in range(4):
+                          add(music, pluck(chord[(b * 4 + k) % 3] + 12 + (12 if k == 3 else 0), .35, .26), t + k * beat / 4)
+                      # chord stab pad each bar
+                      if abs((t % bar)) < 1e-6:
+                          n = int(bar * SR); pad = sum(saw(hz(c), n) for c in chord) / 3
+                          pad = lp(pad, 2200) * env(n, .04, 1.4) * .22
+                          add(music, pad, t)
+              # riser into the drop + impact
+              rs = int(1.6 * SR); r = np.random.randn(rs); tt = np.arange(rs) / rs
+              r = np.concatenate([bp(r[i:i + 2205], 300 + 6000 * (i / rs), 600 + 9000 * (i / rs)) for i in range(0, rs, 2205)])[:rs]
+              add(fx, r * tt ** 2 * .5, drop - 1.6)
+              n = int(1.4 * SR); t = np.arange(n) / SR
+              add(fx, np.sin(2 * np.pi * (48 + 40 * np.exp(-t * 10)) * t) * env(n, .002, .45) * .9 + hp(np.random.randn(n), 3000) * env(n, .001, .5) * .25, drop)
+              # sidechain pump on music after the drop
+              sc = np.ones(L)
+              for b in range(nb):
+                  t = b * beat
+                  if t >= drop:
+                      i = int(t * SR); n = int(beat * SR); x = np.arange(n) / n; sc[i:i + n] = np.minimum(sc[i:i + n], .35 + .65 * np.minimum(1, x / .45))
+              mix = drums * .9 + bassb * .9 + music * sc * .9 + fx * .7
+              mix[:int(drop * SR)] = lp(mix[:int(drop * SR)], 2600)  # muffled intro, opens up at the drop
+              mix = lp(mix, 9000)
+              mix = mix[:int(length * SR)]
+              fo = int(.8 * SR); mix[-fo:] *= np.linspace(1, 0, fo)
+              mix = np.tanh(mix * 1.6) / np.tanh(1.6)
+              mix = mix / (np.abs(mix).max() + 1e-9) * .92
+              pcm = (np.repeat(mix[:, None], 2, 1) * 32767).astype("<i2")
+              with wave.open(path, "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
+          
+          if __name__ == "__main__":
+              make(int(sys.argv[1]), float(sys.argv[2]), float(sys.argv[3]), sys.argv[4])
+          TFEOF
+          cat > /tmp/tf/cmusic.py <<'TFEOF'
+          # Gentle cinematic piano + strings, made here (free to use).
+          import numpy as np, wave, sys
+          from scipy.signal import butter, lfilter, fftconvolve
+          SR = 44100
+          def lp(x, f): b, a = butter(2, f / (SR / 2), "low"); return lfilter(b, a, x)
+          def hz(n): return 440 * 2 ** ((n - 69) / 12)
+          def piano(n, dur, v):
+              N = int(dur * SR); t = np.arange(N) / SR; f = hz(n)
+              w = sum(a * np.sin(2 * np.pi * f * k * (1 + .0004 * k * k) * t) * np.exp(-t * (1.2 + k * .9)) for k, a in ((1, 1), (2, .5), (3, .22), (4, .12), (5, .06)))
+              return w * np.minimum(1, t / .004) * v
+          def strings(n, dur, v, att=1.2):
+              N = int(dur * SR); t = np.arange(N) / SR; f = hz(n); vib = 1 + .003 * np.sin(2 * np.pi * 5.2 * t)
+              w = sum(2 * ((t * f * vib * 2 ** (d / 12)) % 1) - 1 for d in (0, .08, -.08, 12.04))
+              w = lp(w, 1800)
+              e = np.minimum(1, t / att) * np.minimum(1, (dur - t) / .8).clip(0, 1)
+              return w * e * v
+          def add(buf, x, t):
+              i = int(t * SR); j = min(len(buf), i + len(x)); buf[i:j] += x[:j - i]
+          def make(path, T=23.0, swell=15.6, seed=0):
+              L = int((T + 3) * SR); p = np.zeros(L); s = np.zeros(L); d = np.zeros(L)
+              key = 50 + [0, 2, -2, 3, 5][seed % 5]
+              prog = [(0, [0, 4, 7]), (7, [7, 11, 14]), (9, [9, 12, 16]), (5, [5, 9, 12])]  # D A Bm G
+              bar = 60 / 72 * 4
+              b = 0; t = 0.0
+              while t < T - 1:
+                  root, ch = prog[b % 4]
+                  # piano: broken chord, gentle
+                  notes = [key + 12 + c for c in ch] + [key + 24 + ch[0]]
+                  pat = [0, 2, 1, 3, 2, 1] if t < 5 else [0, 2, 1, 3, 2, 3, 1, 2]
+                  step = bar / len(pat)
+                  for k, q in enumerate(pat):
+                      v = .22 if t < 10 else .3
+                      add(p, piano(notes[q], 2.6, v), t + k * step)
+                  add(p, piano(key + root - 12, 3.5, .28), t)
+                  if t >= 5:
+                      for c in ch: add(s, strings(key + c, bar + .9, .05 if t < 10 else .075, 1.4), t)
+                      add(s, strings(key + root - 12, bar + .9, .07), t)
+                  if 10 <= t < swell:
+                      for k in range(4):  # soft heartbeat pulse
+                          N = int(.4 * SR); tt = np.arange(N) / SR
+                          add(d, np.sin(2 * np.pi * (50 + 30 * np.exp(-tt * 20)) * tt) * np.exp(-tt * 9) * .35, t + k * bar / 4)
+                  if t >= swell:
+                      # melody on top
+                      mel = [ch[2] + 12, ch[1] + 12, ch[2] + 12, ch[0] + 24]
+                      for k, m in enumerate(mel): add(p, piano(key + m, 2.4, .2), t + k * bar / 4)
+                      for k in range(4):
+                          N = int(.5 * SR); tt = np.arange(N) / SR
+                          add(d, np.sin(2 * np.pi * (48 + 40 * np.exp(-tt * 18)) * tt) * np.exp(-tt * 7) * .55, t + k * bar / 4)
+                  t += bar; b += 1
+              # swell into the reveal: reversed cymbal-like noise + timpani hit
+              N = int(2.0 * SR); tt = np.arange(N) / N; nz = lp(np.random.default_rng(2).normal(0, 1, N), 6000) * tt ** 3 * .35
+              add(d, nz, swell - 2.0)
+              N = int(2.5 * SR); tt = np.arange(N) / SR; add(d, np.sin(2 * np.pi * (44 + 30 * np.exp(-tt * 12)) * tt) * np.exp(-tt * 2.2) * .8, swell)
+              # final chord
+              for c in (0, 4, 7, 12): add(p, piano(key + 12 + c, 4, .28), T - 3.2); add(s, strings(key + c, 3.4, .08, .3), T - 3.2)
+              # reverb
+              ir_n = int(2.4 * SR); ir = np.random.default_rng(5).normal(0, 1, ir_n) * np.exp(-np.arange(ir_n) / SR * 2.6); ir = lp(ir, 5000); ir /= np.abs(ir).sum() / 30
+              dry = p + s * 1.0 + d
+              wet = fftconvolve(p + s, ir)[:L] * .18
+              mix = dry + wet
+              mix = mix[:int(T * SR)]
+              fi = int(.6 * SR); mix[:fi] *= np.linspace(0, 1, fi); fo = int(1.2 * SR); mix[-fo:] *= np.linspace(1, 0, fo)
+              mix = np.tanh(mix * 1.3) / np.tanh(1.3); mix = mix / (np.abs(mix).max() + 1e-9) * .9
+              pcm = (np.repeat(mix[:, None], 2, 1) * 32767).astype("<i2")
               with wave.open(path, "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
           if __name__ == "__main__":
-              import sys; make(int(sys.argv[1]), float(sys.argv[2]), sys.argv[3])
+              make(sys.argv[1], seed=int(sys.argv[2]) if len(sys.argv) > 2 else 0)
           TFEOF
           cat > /tmp/tf/tfvideos.py <<'TFEOF'
           # Threaded Fields: makes a short video for each Pattern Shop pattern and a video feed (videos.xml).
@@ -328,34 +1028,39 @@ jobs:
           import json, os, sys, hashlib, base64, io, datetime, urllib.request, html
           from zoneinfo import ZoneInfo
           sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-          import tfvideo
-
+          import tfvideo, tfstarted, tfcine, tfnarr
+          HAVE_VOICE = False
+          
           U = "https://mgqhfavlvsjtgsrouzvh.supabase.co/rest/v1/rpc/"; K = "sb_publishable_C6uJta5xPICpwGIZs-DFTA_Yv_V_kme"
-          SITE = "https://threadedfields.com"; VER = "v2"; LAUNCH = "2026-12-23"
+          SITE = "https://threadedfields.com"; VER = "v3"; LAUNCH = "2026-12-23"
           # videos to send out again (slug: the release date to undo), e.g. one Make missed
           REPOST = {"sunflower-bee": "2026-12-23"}
           LV = {"easy": "Easy", "medium": "Medium", "detailed": "Detailed"}
-
+          
           def rpc(name, args=None):
               if os.environ.get("TF_MOCK"):
                   return json.load(open(os.path.join(os.environ["TF_MOCK"], name + "_" + (args or {}).get("sl", "") + ".json")))
               rq = urllib.request.Request(U + name, data=json.dumps(args or {}).encode(), headers={"apikey": K, "Content-Type": "application/json"})
               with urllib.request.urlopen(rq, timeout=60) as r: return json.loads(r.read())
-
+          
           def cover_bytes(c):
               if c.startswith("data:"): return base64.b64decode(c.split(",", 1)[1])
               with urllib.request.urlopen(c, timeout=60) as r: return r.read()
-
+          
           def gbp(p):
               if isinstance(p, dict): p = p.get("p") or p.get("price_p") or p.get("amount")
               try: return "£%.2f" % (int(p) / 100)
               except Exception: return ""
-
+          
           def main():
               os.makedirs("videos", exist_ok=True)
               idx = json.load(open("videos/index.json")) if os.path.exists("videos/index.json") else {}
               now = datetime.datetime.now(ZoneInfo("Europe/London")); today = now.strftime("%Y-%m-%d")
               rows = rpc("shop_list") or []; seen = set()
+              global HAVE_VOICE; HAVE_VOICE = os.path.exists("voice/intro-1.mp3") and os.path.exists("voice/melody.mp3")
+              # the three styles take turns, in the order patterns were added: cinematic, how it started, info
+              order = sorted(rows, key=lambda r: (r.get("created") or r.get("created_at") or "", r.get("slug") or r.get("id")))
+              STYLE = {(r.get("slug") or r.get("id")): ["cine", "started", "info"][k % 3] for k, r in enumerate(order)}
               for r in rows:
                   slug = r.get("slug") or r.get("id")
                   try: p = rpc("shop_page", {"sl": slug}); pv = rpc("shop_preview", {"sl": slug})
@@ -370,15 +1075,19 @@ jobs:
                           "colours": p.get("colours") or len(pal), "price": gbp(p.get("price")), "fabric": pv.get("fabric") or 14, "key": pal,
                           "prev": {"x0": pv["x0"], "y0": pv["y0"], "w": pv["w"], "h": pv["h"], "g": pv["g"], "pal": pal}}
                   cb = cover_bytes(p["cover"])
-                  hsh = hashlib.sha1((VER + json.dumps(meta, sort_keys=True)).encode() + cb).hexdigest()[:16]
+                  style = STYLE.get(slug, "info")
+                  vsig = ""
+                  if style == "cine" and HAVE_VOICE:  # the narrated version: remake it when voice clips are added or changed
+                      vsig = json.dumps(sorted((f, os.path.getsize(os.path.join("voice", f))) for f in os.listdir("voice") if f != "missing.txt"))
+                  hsh = hashlib.sha1((VER + style + vsig + json.dumps(meta, sort_keys=True)).encode() + cb).hexdigest()[:16]
                   e = idx.get(slug) or {}
                   out = f"videos/{slug}.mp4"
                   if e.get("hash") != hsh or not os.path.exists(out):
                       from PIL import Image
                       cf = f"/tmp/cover-{slug}"; open(cf, "wb").write(cb); im = Image.open(cf)
-                      print("making", slug, "cover", im.size)
+                      print("making", slug, style, "cover", im.size, flush=True)
                       meta_f = f"/tmp/meta-{slug}.json"; json.dump(meta, open(meta_f, "w"))
-                      tfvideo.make(meta, cf, out)
+                      {"cine": (tfnarr.make if HAVE_VOICE else tfcine.make), "started": tfstarted.make}.get(style, tfvideo.make)(meta, cf, out)
                       e["hash"] = hsh
                   e.update({"title": p["title"], "level": p.get("level"), "price": meta["price"], "descr": p.get("descr") or "",
                             "created": r.get("created") or r.get("created_at") or "", "q": tfvideo.Video.question_for(slug, p["title"])})
@@ -398,8 +1107,17 @@ jobs:
                   pick = (new or old or [None])[0]
                   if pick: idx[pick]["released"] = today; idx[pick]["released_at"] = now.isoformat(timespec="seconds"); print("released today:", pick)
               json.dump(idx, open("videos/index.json", "w"), indent=1, sort_keys=True)
+              if HAVE_VOICE:  # patterns still waiting for their name to be recorded
+                  miss = sorted(s for s in idx if not os.path.exists(os.path.join("voice", s + ".mp3")))
+                  lines = ["Patterns that still need a name recording (ask ChatGPT for these, same voice):", ""]
+                  for s in miss:
+                      v = idx[s]; lv = (v.get("level") or "").lower()
+                      lines.append(f"{s}: This is {v['title']}, " + ("an " if lv[:1] in "aeiou" and lv else "a ") + (lv or "cross stitch") + " pattern.")
+                  txt = "\n".join(lines) + "\n"
+                  if not os.path.exists("voice/missing.txt") or open("voice/missing.txt", encoding="utf-8").read() != txt:
+                      open("voice/missing.txt", "w", encoding="utf-8").write(txt)
               write_feed(idx)
-
+          
           def write_feed(idx):
               x = lambda s: html.escape(str(s or ""), quote=True)
               items = sorted([(s, v) for s, v in idx.items() if v.get("released")], key=lambda t: t[1]["released_at"], reverse=True)[:30]
@@ -437,10 +1155,15 @@ jobs:
           """
               if not os.path.exists("videos.xml") or open("videos.xml", encoding="utf-8").read() != xml:
                   open("videos.xml", "w", encoding="utf-8").write(xml); print("videos.xml updated:", len(items), "videos")
-
+          
           if __name__ == "__main__":
               main()
           TFEOF
+      - name: Open the voice zip
+        run: |
+          for z in voice/voice.zip voice.zip; do
+            if [ -f "$z" ]; then mkdir -p voice; unzip -n -q -j "$z" -d voice; fi
+          done
       - name: Make the videos
         env:
           TF_FONTS: /tmp/fonts
@@ -452,6 +1175,7 @@ jobs:
           git config user.name "Threaded Fields videos"
           git config user.email "feed@threadedfields.com"
           git add -A videos videos.xml
+          [ -f voice/missing.txt ] && git add voice/missing.txt || true
           if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
           git commit -m "Pattern videos: update"
           git pull --rebase
