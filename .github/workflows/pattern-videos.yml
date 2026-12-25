@@ -629,7 +629,6 @@ jobs:
                       if a <= t < b:
                           al = min(ease((t - a) / .35), ease((b - t) / .35)); f = (f.astype(np.float32) * (1 - SHADE * al)).astype(np.uint8); f = over(f, im_, al)
                   f = over(f, SITE, .92)
-                  if t < .5: f = (f.astype(np.float32) * (t / .5)).astype(np.uint8)
                   return f
               wav = out + ".wav"; cmusic.make(wav, T, 15.6, seed)
               try: encode(frame, T, out, wav)
@@ -802,13 +801,12 @@ jobs:
                   return np.clip(x, 0, 255).astype(np.uint8)
               # words on screen
               SHADE = (np.clip((YY - 1180) / 480., 0, 1) * .6)[..., None].astype(np.float32)
-              def capt(s):
-                  f = F("b", 54); ls = wrap(s, f, 900); im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im); y = 1500
+              def capt(s, y=1500):
+                  f = F("b", 54); ls = wrap(s, f, 900); im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
                   for l in ls:
                       tw = d.textlength(l, font=f); d.rounded_rectangle([W / 2 - tw / 2 - 22, y - 8, W / 2 + tw / 2 + 22, y + 70], 18, fill=(30, 26, 28, 190))
                       d.text((W / 2, y), l, font=f, fill=(255, 255, 255, 255), anchor="ma"); y += 84
                   return np.array(im)
-              SUBS = [(a, b, capt(s)) for sg in segs for a, b, s in sg["subs"]]
               SITE = text_rgba([("threadedfields.com", F("m", 34), 110, (255, 255, 255, 240), "glow")])
               NAME = []; y = 190
               for l in wrap(meta["title"], F("serif", 74), 960): NAME.append((l, F("serif", 74), y, (255, 255, 255, 255), "glow")); y += 88
@@ -817,8 +815,9 @@ jobs:
               NAME = text_rgba(NAME)
               endl = []; y = fbot + 40
               for l in wrap(meta["title"], F("serif", 72), 960): endl.append((l, F("serif", 72), y, (255, 255, 255, 255), "glow")); y += 86
-              if info: endl.append((info, F("b", 40), y + 6, (255, 236, 200, 255), "glow"))
-              END = text_rgba(endl)
+              if info: endl.append((info, F("b", 40), y + 6, (255, 236, 200, 255), "glow")); y += 66
+              END = text_rgba(endl); ysub = max(1500, y + 26)
+              SUBS = [(a, b, capt(s, ysub if sg is segs[-1] else 1500), sg is segs[-1]) for sg in segs for a, b, s in sg["subs"]]
               # timeline from the voice
               def seg(k): return next(s for s in segs if s["key"] == k)
               t_name0 = segs[0]["t1"] + .1; n0 = len(segs) - 4
@@ -851,11 +850,10 @@ jobs:
                   else:                                # the end: name, level, price, website
                       f = look(FR.copy(), t, i, .5, .5); k = ease((t - t_end0) / .6); f = over(f, END, k)
                       if t > T - .6: f = (f.astype(np.float32) * (T - t) / .6).astype(np.uint8)
-                  for a, b, im_ in SUBS:
+                  for a, b, im_, last in SUBS:
                       if a - .05 <= t < b + .25:
-                          al = min(ease((t - a + .05) / .15), ease((b + .25 - t) / .2)); f = (f.astype(np.float32) * (1 - SHADE * al)).astype(np.uint8); f = over(f, im_, al)
+                          al = min(ease((t - a + .05) / .15), ease((b + .25 - t) / .2)); f = f if last else (f.astype(np.float32) * (1 - SHADE * al)).astype(np.uint8); f = over(f, im_, al)
                   f = over(f, SITE, .92)
-                  if t < .4: f = (f.astype(np.float32) * (t / .4)).astype(np.uint8)
                   return f
               try:
                   tmp = out + ".v.mp4"; encode(frame, T, tmp, wav)
@@ -1078,7 +1076,7 @@ jobs:
                   style = STYLE.get(slug, "info")
                   vsig = ""
                   if style == "cine" and HAVE_VOICE:  # the narrated version: remake it when voice clips are added or changed
-                      vsig = json.dumps(sorted((f, os.path.getsize(os.path.join("voice", f))) for f in os.listdir("voice") if f != "missing.txt"))
+                      vsig = "n2" + json.dumps(sorted((f, os.path.getsize(os.path.join("voice", f))) for f in os.listdir("voice") if f != "missing.txt"))
                   hsh = hashlib.sha1((VER + style + vsig + json.dumps(meta, sort_keys=True)).encode() + cb).hexdigest()[:16]
                   e = idx.get(slug) or {}
                   out = f"videos/{slug}.mp4"
@@ -1124,10 +1122,10 @@ jobs:
               out = []
               for s, v in items:
                   link = f"{SITE}/p/?{s}&src=youtube"; lv = LV.get(v.get("level") or "", "")
-                  title = f"{v['title']} cross stitch pattern 🧵"
+                  title = f"{v['title']} cross stitch pattern 🧵"; an = "an" if lv[:1].upper() in ("A", "E", "I", "O", "U") else "a"
                   q = v.get("q") or "Would you stitch this?"
                   desc = (f"{q} Tell us in the comments!\n\n"
-                          f"{v['title']}: a {lv.lower() + ' ' if lv else ''}cross stitch pattern{(' for ' + v['price']) if v.get('price') else ''}, no account needed.\n"
+                          f"{v['title']}: {an} {lv.lower() + ' ' if lv else ''}cross stitch pattern{(' for ' + v['price']) if v.get('price') else ''}, no account needed.\n"
                           f"Get it here: {link}\n\n"
                           "Threaded Fields is a cross stitch website where you can:\n"
                           "• Make your own pattern from any picture\n• Buy ready-made patterns\n• Stitch in the app and tick off every stitch as you go\n"
