@@ -56,6 +56,8 @@ h2.more{font-family:Georgia,serif;font-size:24px;margin:34px 0 12px}
 .mail button{flex:0 0 auto;min-height:50px;padding:10px 20px;border:0;border-radius:999px;background:var(--ac);color:#fff;font-weight:700;font-size:16px}
 @media(max-width:520px){.mail button{flex:1 1 100%}}.mail .mm{min-height:1.2em;margin:10px 0 0;font-weight:700}.mail .mm.ok{color:#3f6b4a}.mail .mm.err{color:#b4442f}
 footer{text-align:center;color:var(--mu);font-size:14px;padding:20px 16px calc(30px + env(safe-area-inset-bottom))}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:center;-webkit-overflow-scrolling:touch}.gal::-webkit-scrollbar{display:none}.gal>div{flex:0 0 100%;min-width:0;scroll-snap-align:center;scroll-snap-stop:always}.frm .gal .pvw{image-rendering:auto;border:0;border-radius:8px}
+.galn{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px}.galn[hidden]{display:none}.galn button{border:1px solid #d9caa9;background:#fff;color:#5b4a2e;border-radius:999px;width:44px;height:44px;font-size:18px;line-height:1}.galn button:disabled{opacity:.35}.galn span{min-width:150px;text-align:center;font-size:15px;color:#5b4a2e;font-weight:600}
 </style>
 </head><body>
 <header class="top"><a class="brand" href="/">Threaded Fields</a><a class="app" href="/">Open the app</a></header>
@@ -91,7 +93,7 @@ async function main(){const m=document.getElementById("m");let list=[];try{list=
   try{const ld=document.createElement("script");ld.type="application/ld+json";ld.textContent=JSON.stringify({"@context":"https://schema.org","@type":"Product",name:ttl,description:desc,brand:{"@type":"Brand",name:"Threaded Fields"},
     offers:{"@type":"Offer",priceCurrency:"GBP",price:(r.price/100).toFixed(2),availability:"https://schema.org/InStock",url:location.href}});document.head.appendChild(ld)}catch(e){}
   const others=list.filter(x=>x.id!==r.id).slice(0,8);
-  m.innerHTML=`<div class="pg"><div class="frm"><span class="gbrand">Threaded Fields</span>${r.cover?`<img src="${esc(r.cover)}" alt="${esc(ttl)}">`:'<div class="noimg">🧵</div>'}</div>
+  m.innerHTML=`<div class="pg"><div class="frm"><span class="gbrand">Threaded Fields</span><div class="gal" id="gal" tabindex="0" role="group" aria-label="Pictures of this pattern"><div data-c="Finished picture">${r.cover?`<img src="${esc(r.cover)}" alt="${esc(ttl)}">`:'<div class="noimg">🧵</div>'}</div>${[["chart","A peek at the chart"],["symbols","Black and white chart"],["key","Thread list"],["get","What you get"]].map(([k,c])=>`<div data-c="${c}"><img class="pvw" src="/previews/${encodeURIComponent(r.slug||r.id)}-${k}.jpg" alt="${c}: ${esc(r.title)}" width="1000" height="1000" decoding="async"></div>`).join("")}</div><div class="galn" id="galn" hidden><button type="button" data-g="-1" aria-label="Previous picture">◀</button><span id="galc" aria-live="polite"></span><button type="button" data-g="1" aria-label="Next picture">▶</button></div></div>
    <div><h1>${esc(r.title)}</h1><span class="lv">${LV[r.level]||"Pattern"}</span>${r.free?'<span class="lv free">🎁 Free this month</span>':""}
     <p class="facts">${r.w} × ${r.h} stitches · ${r.colours} DMC colours${r.stitches?` · ${Number(r.stitches).toLocaleString("en-GB")} stitches in all`:""}</p>
     ${r.descr?`<p class="descr">${esc(r.descr)}</p>`:""}
@@ -100,7 +102,12 @@ async function main(){const m=document.getElementById("m");let list=[];try{list=
     <div class="box"><h2>What you get</h2><ul><li>The full pattern, yours to keep</li><li>Stitch it in the Threaded Fields app on your phone, tablet or computer, and mark off each stitch as you go</li><li>Print or download the PDF: the whole picture, the chart pages and the thread list with skeins</li><li>DMC thread colours</li></ul></div>
     <div class="box"><h2>Finished size</h2><table><thead><tr><th>Fabric</th><th>Size</th></tr></thead><tbody>${[14,16,18].map(n=>`<tr><td>${n}-count Aida</td><td>${size(r,n)}</td></tr>`).join("")}</tbody></table></div>
     <p class="plus">Love stitching? With <a href="/">✦ Threaded Fields Plus</a> you choose 2 Shop patterns every month.</p></div></div>
-   ${others.length?`<h2 class="more">More patterns</h2><div class="grid">${others.map(card).join("")}</div>`:""}`;covers()}
+   ${others.length?`<h2 class="more">More patterns</h2><div class="grid">${others.map(card).join("")}</div>`:""}`;covers();gallery()}
+// swipe through the finished picture, the chart, the threads and what you get; a picture that isn't ready yet is left out
+function gallery(){const g=document.getElementById("gal"),n=document.getElementById("galn"),c=document.getElementById("galc");if(!g)return;
+  const at=()=>Math.max(0,Math.min(g.children.length-1,Math.round(g.scrollLeft/Math.max(1,g.clientWidth)))),up=()=>{const k=at(),t=g.children.length;n.hidden=t<2;c.textContent=g.children[k].dataset.c+" · "+(k+1)+" of "+t;const b=n.querySelectorAll("button");b[0].disabled=!k;b[1].disabled=k===t-1},go=d=>g.scrollTo({left:(at()+d)*g.clientWidth,behavior:"smooth"});
+  g.querySelectorAll(".pvw").forEach(i=>{const off=()=>{i.parentNode.remove();up()};i.onerror=off;if(i.complete&&!i.naturalWidth)off()});
+  let t=0;g.addEventListener("scroll",()=>{clearTimeout(t);t=setTimeout(up,60)},{passive:true});n.addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(b)go(+b.dataset.g)});g.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();go(e.key==="ArrowRight"?1:-1)}});addEventListener("resize",up);up()}
 main();
 document.getElementById("mf").addEventListener("submit",async e=>{e.preventDefault();const i=document.getElementById("me"),m=document.getElementById("mm"),b=e.target.querySelector("button"),em=(i.value||"").trim();
   if(!/^\S+@\S+\.\S+$/.test(em)){m.textContent="Please type your email address.";m.className="mm err";return}
