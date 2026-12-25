@@ -1,0 +1,66 @@
+# Threaded Fields: opens Site-update.zip (25 Dec 2026)
+# Upload Site-update.zip to the main page of this repository. This puts each file inside it in the right place on the website, then removes the zip.
+name: Site update
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Site-update*.zip"
+      - ".github/workflows/site-update.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: site-update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Open the zip and check it
+        run: |
+          cat > /tmp/open.py <<'TFEOF'
+          import glob, io, json, os, re, sys, zipfile
+          MARK = b"6f837e341163e625f67d7bcdba44a411"
+          zips = sorted(glob.glob("Site-update*.zip"))
+          if not zips: print("No Site-update.zip here, so there is nothing to do."); sys.exit(0)
+          files = {}
+          for z in zips:
+              with zipfile.ZipFile(z) as a:
+                  for i in a.infolist():
+                      n = i.filename.replace("\\", "/")
+                      if i.is_dir() or n.startswith("__MACOSX/") or n.split("/")[-1].startswith("."): continue
+                      n = re.sub(r"^Site-update[^/]*/", "", n)
+                      # only website files, at the top or in p/
+                      if not re.fullmatch(r"(p/)?[A-Za-z0-9_-]+\.(html|json|js|png|jpg|svg|ico|txt)", n): sys.exit("Stopped, nothing changed: unexpected file " + n)
+                      if i.file_size > 20_000_000: sys.exit("Stopped, nothing changed: file too big " + n)
+                      files[n] = a.read(i)
+          if not files: sys.exit("Stopped, nothing changed: the zip is empty.")
+          for n, d in files.items():
+              if n.endswith(".html") and (not d.lstrip()[:15].lower().startswith(b"<!doctype html") or not d.rstrip().endswith(b"</html>")): sys.exit("Stopped, nothing changed: " + n + " is not complete.")
+              if n.endswith(".json"): json.loads(d)
+          if "index.html" in files and (MARK not in files["index.html"] or len(files["index.html"]) < 500_000): sys.exit("Stopped, nothing changed: index.html does not look like the app.")
+          if "p/index.html" in files and len(files["p/index.html"]) > 200_000: sys.exit("Stopped, nothing changed: p/index.html does not look like the pattern page.")
+          for n, d in files.items():
+              if "/" in n: os.makedirs(os.path.dirname(n), exist_ok=True)
+              open(n, "wb").write(d); print("Updated", n, len(d))
+          for z in zips: os.remove(z)
+          open("/tmp/changed", "w").write("\n".join(list(files) + zips))
+          TFEOF
+          python3 /tmp/open.py
+      - name: Save it to the website
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f /tmp/changed ]; then echo "Nothing new"; exit 0; fi
+          git config user.name "Threaded Fields update"
+          git config user.email "update@threadedfields.com"
+          git add -A --pathspec-from-file=/tmp/changed
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git commit -m "Site update"
+          for t in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+          git fetch origin main && git diff --quiet HEAD origin/main
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
