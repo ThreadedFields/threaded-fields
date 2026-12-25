@@ -3679,13 +3679,24 @@ const _afLoad=galLoad;galLoad=async function(){
   try{const [x,y]=await Promise.all([SB.from("gallery").select("id,stitches,was_free,free_auto"),SB.from("gallery_settings").select("auto_free")]);
     if(x&&!x.error&&x.data){const m={};x.data.forEach(q=>m[q.id]=q);(GAL.rows||[]).forEach(q=>Object.assign(q,m[q.id]||{}));GAL.afOk=true}
     if(y&&!y.error&&y.data&&y.data[0]){GAL.set=GAL.set||{};GAL.set.auto_free=y.data[0].auto_free}}catch(e){}
+  if(isOwner()){GAL.nfOk=false;GAL.nf=null;try{const n=await SB.rpc("gallery_next_free_get");if(n&&!n.error){GAL.nfOk=true;GAL.nf=n.data||null}}catch(e){}}
   return r};
+// Owner: choose next month's free pattern before the month starts (24 Dec 2026)
+function galNfList(){const cur=(GAL.rows||[]).find(galFree);return(GAL.rows||[]).filter(r=>r.published!==false&&!r.was_free&&(!cur||r.id!==cur.id)).sort((a,b)=>String(a.title).localeCompare(String(b.title)))}
+function galNfHtml(mon,nx,on){const L=galNfList(),ch=L.find(r=>r.id===GAL.nf),lv={easy:"Easy",medium:"Medium",detailed:"Detailed"};
+  const auto=on?(nx?`Let the app choose (${nx.title})`:"Let the app choose"):"No free pattern";
+  return`<label style="display:block;margin-top:10px" for="galnf"><b>🎁 Free in ${mon}</b></label>
+   <select id="galnf" style="width:100%;font-size:16px;min-height:44px;margin-top:4px"><option value="">${galEsc(auto)}</option>${L.map(r=>`<option value="${galEsc(r.id)}" ${ch&&ch.id===r.id?"selected":""}>${galEsc(r.title)}${lv[r.level]?" · "+lv[r.level]:""}${r.stitches?" · "+r.stitches.toLocaleString("en-GB")+" stitches":""}</option>`).join("")}</select>
+   <p class="mu" id="galnfm" aria-live="polite" style="margin:6px 0 0;font-size:14px">${ch?`You chose <b>${galEsc(ch.title)}</b>. It becomes free on 1 ${mon}, and you can change it any time before then.`:on?(nx?`The app will pick <b>${galEsc(nx.title)}</b> on 1 ${mon}. Choose another one here if you'd like a different pattern.`:`Every published pattern has been free already, so there's nothing to pick for 1 ${mon}.`):`Automatic picking is off, so nothing will be free in ${mon} unless you choose one here.`}</p>`}
+document.addEventListener("change",async e=>{const t=e.target;if(!t||t.id!=="galnf"||!isOwner())return;const id=t.value||null,m=$("galnfm");t.disabled=true;if(m)m.textContent="Saving…";
+  let ok=false;try{const r=await SB.rpc("gallery_next_free_set",{pid:id});ok=!!r&&!r.error}catch(x){}
+  if(ok){GAL.nf=id;galDraw();msg("Saved")}else{t.disabled=false;t.value=GAL.nf||"";const k=$("galnfm");if(k)k.textContent="That didn't save. Check your internet connection and try again."}});
 function galAfNext(){const cur=(GAL.rows||[]).find(galFree);
   return(GAL.rows||[]).filter(r=>r.published!==false&&!r.was_free&&r.stitches>0&&(!cur||r.id!==cur.id)).sort((a,b)=>a.stitches-b.stitches||String(a.created_at||"").localeCompare(String(b.created_at||"")))[0]||null}
 function galAfLine(){if(!isOwner()||!GAL.afOk)return"";const cur=(GAL.rows||[]).find(galFree),nx=galAfNext(),on=!GAL.set||GAL.set.auto_free!==false;
   const nm=new Date();nm.setMonth(nm.getMonth()+1,1);const mon=nm.toLocaleDateString("en-GB",{month:"long"});
   return`<div class="acard gafl"><b>🎁 Free this month</b><p class="mu" style="margin:4px 0 0">${cur?`Now: <b>${galEsc(cur.title)}</b>${cur.stitches?` (${cur.stitches.toLocaleString("en-GB")} stitches)`:""}, ${cur.free_auto?"picked automatically":"chosen by you"}.`:"None this month yet."}
-   ${on?(nx?` On 1 ${mon} it picks <b>${galEsc(nx.title)}</b> (${nx.stitches.toLocaleString("en-GB")} stitches), the smallest one that hasn't been free yet. To choose a different one, tick 🎁 Free this month on it yourself.`:` <b>Every published pattern has been free already</b>, so nothing will be picked on 1 ${mon}. Add more patterns, or tick one yourself.`):" Automatic picking is off (⚙ Folders and settings)."}</p></div>`}
+   ${GAL.nfOk?"":on?(nx?` On 1 ${mon} it picks <b>${galEsc(nx.title)}</b> (${nx.stitches.toLocaleString("en-GB")} stitches), the smallest one that hasn't been free yet. To choose a different one, tick 🎁 Free this month on it yourself.`:` <b>Every published pattern has been free already</b>, so nothing will be picked on 1 ${mon}. Add more patterns, or tick one yourself.`):" Automatic picking is off (⚙ Folders and settings)."}</p>${GAL.nfOk?galNfHtml(mon,nx,on):""}</div>`}
 const _afDraw=galDraw;galDraw=function(){_afDraw.apply(this,arguments);try{const p=$("galp");if(!p||!isOwner())return;const old=p.querySelector(".gafl");if(old)old.remove();
   const h=galAfLine();if(!h)return;const at=p.querySelector(".galb > p.mu");if(at)at.insertAdjacentHTML("afterend",h)}catch(e){}};
 // Add to the Shop: say if this one has been free before, and swap out an automatic pick when she chooses her own
@@ -4024,7 +4035,7 @@ function admDailyHtml(){const L=ADM_DAILY;const head=`<b>📅 Day by day</b><p c
        return`<details class="dday"><summary>${dn} <span class="mu">· ${pl(d.v,"visitor")} · ${pl(d.m,"member visit")}${d.joined?` · <b>${d.joined} joined</b>`:""}</span></summary>
         ${(d.hours||[]).map(h=>`<div class="admf"><span>${lbl(h[0])}</span><div class="admfb"><i style="width:${Math.max(3,Math.round((h[1]+h[2])/mx*100))}%"></i></div><b>${h[1]}${h[2]?" + "+h[2]:""}</b></div>`).join("")}
         <p class="mu" style="font-size:13px;margin:4px 0 0">Numbers: visitors + member visits.</p></details>`}).join("")}</details>`}).join("")}</div>`}
-const _dyAdm=admDraw;admDraw=function(p,d){const r=_dyAdm.apply(this,arguments);try{const at=$("admhrs");if(!at)return r;const o=$("admday");if(o)o.remove();at.insertAdjacentHTML("afterend",admDailyHtml());
+const _dyAdm=admDraw;admDraw=function(p,d){const r=_dyAdm.apply(this,arguments);try{const at=[...p.querySelectorAll(".acard")].find(c=>/^Sign-ups per day/.test((c.querySelector("b")||{}).textContent||""))||$("admhrs");if(!at)return r;const o=$("admday");if(o)o.remove();at.insertAdjacentHTML("afterend",admDailyHtml());
   SB.rpc("admin_daily",{days:400}).then(x=>{ADM_DAILY=x&&!x.error&&Array.isArray(x.data)?x.data:false;const c=$("admday");if(c)c.outerHTML=admDailyHtml()},()=>{ADM_DAILY=false;const c=$("admday");if(c)c.outerHTML=admDailyHtml()})}catch(e){}return r};
 </script>
 <script>
