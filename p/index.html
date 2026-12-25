@@ -7,7 +7,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Cross stitch patterns by Threaded Fields">
 <meta property="og:description" content="Ready-made cross stitch patterns. Stitch them in the app or print the PDF.">
-<meta property="og:image" content="https://threadedfields.com/icon-512.png">
+<meta property="og:image" content="https://threadedfields.com/share.jpg">
 <meta name="theme-color" content="#3f6b4a">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -93,15 +93,15 @@ async function main(){const m=document.getElementById("m");let list=[];try{list=
   try{const ld=document.createElement("script");ld.type="application/ld+json";ld.textContent=JSON.stringify({"@context":"https://schema.org","@type":"Product",name:ttl,description:desc,brand:{"@type":"Brand",name:"Threaded Fields"},
     offers:{"@type":"Offer",priceCurrency:"GBP",price:(r.price/100).toFixed(2),availability:"https://schema.org/InStock",url:location.href}});document.head.appendChild(ld)}catch(e){}
   const others=list.filter(x=>x.id!==r.id).slice(0,8);
-  m.innerHTML=`<div class="pg"><div class="frm"><span class="gbrand">Threaded Fields</span><div class="gal" id="gal" tabindex="0" role="group" aria-label="Pictures of this pattern"><div data-c="Finished picture">${r.cover?`<img src="${esc(r.cover)}" alt="${esc(ttl)}">`:'<div class="noimg">🧵</div>'}</div>${[["chart","A peek at the chart"],["symbols","Black and white chart"],["key","Thread list"],["get","What you get"]].map(([k,c])=>`<div data-c="${c}"><img class="pvw" src="/previews/${encodeURIComponent(r.slug||r.id)}-${k}.jpg" alt="${c}: ${esc(r.title)}" width="1000" height="1000" decoding="async"></div>`).join("")}</div><div class="galn" id="galn" hidden><button type="button" data-g="-1" aria-label="Previous picture">◀</button><span id="galc" aria-live="polite"></span><button type="button" data-g="1" aria-label="Next picture">▶</button></div></div>
+  m.innerHTML=`<div class="pg"><div class="frm"><span class="gbrand">Threaded Fields</span><div class="gal" id="gal" tabindex="0" role="group" aria-label="Pictures of this pattern"><div data-c="The picture">${r.cover?`<img src="${esc(r.cover)}" alt="${esc(ttl)}">`:'<div class="noimg">🧵</div>'}</div>${[["chart","A peek at the chart"],["symbols","Black and white chart"],["key","Thread list"],["get","What you get"]].filter(([k])=>!(r.free&&k==="get")).map(([k,c])=>`<div data-c="${c}"><img class="pvw" src="/previews/${encodeURIComponent(r.slug||r.id)}-${k}.jpg" alt="${c}: ${esc(r.title)}" width="1000" height="1000" decoding="async"></div>`).join("")}</div><div class="galn" id="galn" hidden><button type="button" data-g="-1" aria-label="Previous picture">◀</button><span id="galc" aria-live="polite"></span><button type="button" data-g="1" aria-label="Next picture">▶</button></div></div>
    <div><h1>${esc(r.title)}</h1><span class="lv">${LV[r.level]||"Pattern"}</span>${r.free?'<span class="lv free">🎁 Free this month</span>':""}
     <p class="facts">${r.w} × ${r.h} stitches · ${r.colours} DMC colours${r.stitches?` · ${Number(r.stitches).toLocaleString("en-GB")} stitches in all`:""}</p>
     ${r.descr?`<p class="descr">${esc(r.descr)}</p>`:""}
     ${r.free?`<p class="price">Free this month</p><a class="buy" href="${buyUrl.replace("buy=","shop=")}">🎁 Stitch it free</a><p class="sub">With a free Threaded Fields account.</p>`
       :`<p class="price">${gbp(r.price)}</p><a class="buy" href="${buyUrl}">🛒 Buy this pattern</a><p class="sub">Secure checkout. No account needed: your pattern is saved to a free Threaded Fields account in your email, so it's always yours.</p>`}
-    <div class="box"><h2>What you get</h2><ul><li>The full pattern, yours to keep</li><li>Stitch it in the Threaded Fields app on your phone, tablet or computer, and mark off each stitch as you go</li><li>Print or download the PDF: the whole picture, the chart pages and the thread list with skeins</li><li>DMC thread colours</li></ul></div>
+    <div class="box"><h2>What you get</h2><ul><li>${r.free?"The full pattern, free. Start it this month and it stays yours to finish":"The full pattern, yours to keep"}</li><li>Stitch it in the Threaded Fields app on your phone, tablet or computer, and mark off each stitch as you go</li>${r.free?"":"<li>Print or download the PDF: the whole picture, the chart pages and the thread list with skeins</li>"}<li>DMC thread colours</li></ul></div>
     <div class="box"><h2>Finished size</h2><table><thead><tr><th>Fabric</th><th>Size</th></tr></thead><tbody>${[14,16,18].map(n=>`<tr><td>${n}-count Aida</td><td>${size(r,n)}</td></tr>`).join("")}</tbody></table></div>
-    <p class="plus">Love stitching? With <a href="/">✦ Threaded Fields Plus</a> you choose 2 Shop patterns every month.</p></div></div>
+    <p class="plus">Love stitching? With <a href="/">✦ Threaded Fields Plus</a> you choose 2 Shop patterns every month to stitch in the app.</p></div></div>
    ${others.length?`<h2 class="more">More patterns</h2><div class="grid">${others.map(card).join("")}</div>`:""}`;covers();gallery()}
 // swipe through the finished picture, the chart, the threads and what you get; a picture that isn't ready yet is left out
 function gallery(){const g=document.getElementById("gal"),n=document.getElementById("galn"),c=document.getElementById("galc");if(!g)return;
