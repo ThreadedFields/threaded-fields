@@ -2,6 +2,17 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Threaded Fields Cross Stitch Pattern Maker</title>
+<meta name="description" content="Turn your photos into cross stitch patterns with real DMC or Anchor thread colours, then mark off every stitch on your phone, tablet or computer. Free to try, no sign-up needed.">
+<link rel="canonical" href="https://threadedfields.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Threaded Fields">
+<meta property="og:url" content="https://threadedfields.com/">
+<meta property="og:title" content="Threaded Fields: cross stitch pattern maker">
+<meta property="og:description" content="Turn your photos into cross stitch patterns, then mark off every stitch as you go. Free to try.">
+<meta property="og:image" content="https://threadedfields.com/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#3f6b4a">
 <meta name="p:domain_verify" content="6f837e341163e625f67d7bcdba44a411"/>
@@ -67,7 +78,7 @@ if("serviceWorker" in navigator)window.addEventListener("load",function(){naviga
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Nunito+Sans:wght@400;700;800&family=Pinyon+Script&display=swap" rel="stylesheet">
 <style>
-:root{box-sizing:border-box;padding-top:calc(env(safe-area-inset-top,0px) + 56px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#faf6ef;--sf:#fff;--tx:#2b2a26;--mu:#756f63;--ac:#3f6b4a;--axt:#fff;--bd:#ddd5c5;color-scheme:light}
+:root{box-sizing:border-box;padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#faf6ef;--sf:#fff;--tx:#2b2a26;--mu:#756f63;--ac:#3f6b4a;--axt:#fff;--bd:#ddd5c5;color-scheme:light}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1b18;--sf:#27261f;--tx:#efeadc;--mu:#a49e8e;--ac:#8fc09a;--axt:#12200f;--bd:#3d3b32;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#1c1b18;--sf:#27261f;--tx:#efeadc;--mu:#a49e8e;--ac:#8fc09a;--axt:#12200f;--bd:#3d3b32;color-scheme:dark}
@@ -94,8 +105,8 @@ html{overflow-x:hidden}#fab,#leg{display:block;overflow-x:auto}
 #cpt{writing-mode:vertical-rl;padding:12px 8px;font-weight:600;top:32%}
 #tools{display:flex;gap:2px;overflow:hidden}#tools button{flex:1 1 0;min-width:0;margin:0;padding:7px 0;font-size:12px;white-space:nowrap}
 #bf{position:fixed;left:8px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:18;display:flex;gap:6px}body.ed #bf{bottom:calc(150px + env(safe-area-inset-bottom,0px))}#bf button{box-shadow:0 2px 8px rgba(0,0,0,.3)}
-html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;overflow-x:hidden;max-width:100%}body.ed{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;overflow:hidden;padding-top:calc(env(safe-area-inset-top,0px) + 56px)}body.ed #bar{position:relative;top:auto}body.ed #sc{overscroll-behavior:contain}#shw{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:112px;z-index:17;padding:10px 16px;border-radius:22px;box-shadow:0 3px 12px rgba(0,0,0,.4);font-weight:600}body.ed.hl #shw{display:block}#sc,#sc2{overflow-anchor:none}.sgr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;padding:6px;border:1px solid var(--bd);border-radius:8px;font-size:13px}.sgr span.mu{font-size:12px}#cpsg{margin:8px 0;padding:6px 0;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd)}#cpsg summary{cursor:pointer}#bf{position:static;display:inline-flex;margin-left:auto}#sa{flex-wrap:wrap;align-items:center}
-#bar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 56px);background:var(--bg);z-index:5;padding:4px 0;margin:0 0 4px}
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;overflow-x:hidden;max-width:100%}body.ed{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;overflow:hidden;padding-top:calc(env(safe-area-inset-top,0px) + 8px)}body.ed #bar{position:relative;top:auto}body.ed #sc{overscroll-behavior:contain}#shw{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:112px;z-index:17;padding:10px 16px;border-radius:22px;box-shadow:0 3px 12px rgba(0,0,0,.4);font-weight:600}body.ed.hl #shw{display:block}#sc,#sc2{overflow-anchor:none}.sgr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;padding:6px;border:1px solid var(--bd);border-radius:8px;font-size:13px}.sgr span.mu{font-size:12px}#cpsg{margin:8px 0;padding:6px 0;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd)}#cpsg summary{cursor:pointer}#bf{position:static;display:inline-flex;margin-left:auto}#sa{flex-wrap:wrap;align-items:center}
+#bar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);background:var(--bg);z-index:5;padding:4px 0;margin:0 0 4px}
 #cnt[open] #cntw{position:fixed;left:0;right:0;bottom:0;max-height:42dvh;overflow:auto;background:var(--bg);border-top:2px solid var(--ac);padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));z-index:20}
 #cnt{width:100%}#cntb{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0}.ci{border:1px solid var(--bd);border-radius:8px;padding:3px 2px;font-size:12px;text-align:center;cursor:pointer;background:var(--sf)}.ci.on{outline:2px solid var(--ac)}
 .bar{height:10px;background:var(--bd);border-radius:6px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--ac)}
@@ -113,7 +124,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:5px 6px;border-bottom:1p
 tr.fr{cursor:pointer}tr.fr.on{background:color-mix(in srgb,var(--ac) 20%,transparent)}
 #gbtn{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:30;width:40px;height:40px;border-radius:50%;padding:0;font:700 20px/1 system-ui;background:var(--ac);color:var(--axt);border:0;box-shadow:0 2px 10px rgba(0,0,0,.35)}body.ed #gbtn{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 #tbtn{position:fixed;right:10px;bottom:calc(58px + env(safe-area-inset-bottom,0px));z-index:30;width:40px;height:40px;border-radius:50%;padding:0;font:20px/1 system-ui;background:var(--sf);color:var(--tx);border:1px solid var(--bd);box-shadow:0 2px 10px rgba(0,0,0,.35)}body.ed #tbtn{bottom:calc(198px + env(safe-area-inset-bottom,0px))}
-#gp{display:none;position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 56px) 14px calc(24px + env(safe-area-inset-bottom,0px))}#gp.on{display:block}
+#gp{display:none;position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 8px) 14px calc(24px + env(safe-area-inset-bottom,0px))}#gp.on{display:block}
 #gp h2{margin:0 0 4px}#gp details{border:1px solid var(--bd);border-radius:10px;margin:8px 0;background:var(--sf)}#gp summary{padding:12px;font-weight:700;cursor:pointer}#gp .gb{padding:0 12px 10px;font-size:15px;line-height:1.45}#gp .gb p{margin:6px 0}#gp .gb ul{margin:6px 0;padding-left:20px}#gp .gx{position:sticky;top:0;float:right}
 #sti{padding:6px 8px;border:1px solid var(--bd);border-radius:8px;margin:4px 0;background:var(--sf)}.stsel{display:flex;align-items:center;gap:6px}.stsel>div{flex:1;min-width:0}.sw.big{width:36px;height:36px;font:700 22px/34px system-ui;flex:0 0 auto}
 #stb button,#stb2 button{min-width:0;padding:7px 1px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}#stb,#stb2,#stb3{gap:4px;flex-wrap:nowrap;margin:4px 0}#stb3 button{min-width:0;padding:7px 1px;font-size:12px;margin:0}#stb3 button.on{background:var(--bd);color:var(--tx);outline:2px solid var(--ac)}#st.swp{touch-action:none}
@@ -1271,7 +1282,8 @@ async function cloudSync(){if(!SB||!ME)return;
     if(f.error){dlErr=f.error;continue}
     for(const x of f.data){const q=x.data;if(q&&q.id){q.thumb=x.thumbnail||q.thumb;o[q.id]=q;got++}}
     if(need.length>3){persist(o);try{cst("Getting your patterns from your account… "+Math.min(need.length,ci+3)+" of "+need.length);libr();renderCont();tfFresh()}catch(e){}}}
-  for(const id in o){if(metas[id]||TB.includes(id))continue;
+  const blank=!r.data.length&&K.size>1;
+  for(const id in o){if(metas[id]||TB.includes(id)||(blank&&K.has(id)))continue;
     if(K.has(id)&&!(S&&S.id===id)){delete o[id];changed=true;continue}  // deleted on another device
     cloudSave(id,o[id])}                                                // made on this device, not uploaded yet
   for(const id in o)if(metas[id]&&(+metas[id].saved||0)<(o[id].saved||0))cloudSave(id,o[id]);
@@ -1411,7 +1423,7 @@ function payUrl(k){const u=new URL(PAY_LINKS[k]);u.searchParams.set("client_refe
 const PLUS_ROWS=[["Pattern size","Up to 100 × 100","Any size"],["Thread colours","Up to 30","Up to 150"],["Full stitches and editing tools","✓","✓"],
   ["Half, quarter and backstitch","–","✓"],["Background remover","–","✓"],["Tidy stray stitches","One colour at a time","Whole pattern in one tap"],["✅ Check my pattern: finds stray and missing stitches and colours that may look wrong","–","✓"],["Saved patterns","2","Unlimited"],["Mark off stitches and see progress","✓","✓"],
   ["Page overview, threads and skeins while stitching","–","✓"],["Fade other colours while stitching","–","✓"],["Stitching timer, stats, streak and finish date","–","✓"],["PDF pattern","With watermark","Full PDF, no watermark"],
-  ["Pattern Shop: ready-made patterns by Threaded Fields","🎁 The free pattern each month, or buy any pattern to keep","Choose 2 a month, plus the free one"],["🎨 Make your own pattern from a Pattern Shop picture (stitch in the app)","The free pattern's picture","Any picture, as often as you like"],
+  ["Pattern Shop: ready-made patterns by Threaded Fields","🎁 The free pattern each month, or buy any pattern to keep","Choose 2 a month to stitch in the app, plus the free one"],["🎨 Make your own pattern from a Pattern Shop picture (stitch in the app)","The free pattern's picture","Any picture, as often as you like"],
   ["Community patterns: stitch and share","✓","✓"],
   ["Stitch a pattern you already have","1 pattern, from a photo or screenshot","As many as you like, including PDFs"]];
 function plusRowsHtml(){return PLUS_ROWS.map(([l,f,p])=>`<tr><th scope="row">${l}</th>${[f,p].map(v=>v==="✓"?'<td class="y">✓</td>':v==="–"?'<td class="no">–</td>':`<td>${v}</td>`).join("")}</tr>`).join("")}
@@ -2601,8 +2613,10 @@ function tfIKey(runs){const lines=new Map();for(const r of runs){const y=Math.ro
   const codes=new Set(D.map(d=>String(d.code).toUpperCase())),out=[];
   for(const[,a] of lines){a.sort((u,v)=>u.ch[0].x-v.ch[0].x);for(let i=0;i<a.length;i++){const t=a[i].str.trim().toUpperCase().replace(/^DMC\s*/,"");if(!codes.has(t))continue;
       let sym=null,si=-1;for(const j of[i+1,i-1])if(a[j]&&a[j].str.trim().length===1){sym=a[j].str.trim();si=j;break}
-      if(!sym)continue;let name="";const nj=Math.max(i,si)+1;if(a[nj]&&!/^\d+$/.test(a[nj].str.trim()))name=a[nj].str.trim();
+      if(!sym)continue;let name="";const nj=Math.max(i,si)+1;if(a[nj]&&!/^\d+$/.test(a[nj].str.trim())&&!codes.has(a[nj].str.trim().toUpperCase()))name=a[nj].str.trim();
       out.push({code:t,sym,name})}}
+  // when the list has colour names, anything without a name is really a stitch count
+  const named=out.filter(k=>k.name.length>1);if(named.length>=2&&named.length>=out.length/2){out.length=0;out.push(...named)}
   const seen=new Set();return out.filter(k=>!seen.has(k.sym)&&seen.add(k.sym))}
 // look through the whole PDF
 async function tfIPdfScan(doc,OPS,onProg){const pages=[];
