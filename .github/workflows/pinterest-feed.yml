@@ -1,4 +1,5 @@
 # Threaded Fields: Pinterest feed and preview pictures (updated 25 Dec 2026)
+# Each pattern also gets a "How it looks stitched" picture, and its own page (p/<name>/) so shared links show its own picture.
 # Every hour this makes the preview pictures (previews/), the plain covers (pins/) and feed.xml from the patterns published in the Pattern Shop.
 # Pinterest reads threadedfields.com/feed.xml and makes a pin for each new pattern by itself. New patterns get the tall picture.
 # Patterns pinned before 25 Dec 2026 get their tall picture as an extra pin, one a day.
@@ -24,13 +25,14 @@ jobs:
           python-version: "3.12"
       - name: Get the tools
         run: |
-          pip install pillow
+          pip install pillow numpy
           ls /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf || (sudo apt-get update && sudo apt-get install -y fonts-dejavu-core)
       - name: Make the pictures and the feed
         run: |
           cat > /tmp/tfpins.py <<'TFEOF'
-          # Threaded Fields: preview pictures for each pattern, the tall Pinterest pin, and feed.xml (25 Dec 2026)
-          import json, os, io, base64, hashlib, datetime, urllib.request, urllib.parse, html, random
+          # Threaded Fields: preview pictures for each pattern, the tall Pinterest pin, each pattern's own page, and feed.xml (25 Dec 2026)
+          import json, os, io, re, base64, hashlib, datetime, urllib.request, urllib.parse, html, random, shutil
+          import numpy as np
           from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
           U = "https://mgqhfavlvsjtgsrouzvh.supabase.co/rest/v1/rpc/"; K = "sb_publishable_C6uJta5xPICpwGIZs-DFTA_Yv_V_kme"
@@ -177,9 +179,86 @@ jobs:
                   x, yy = x0 + k % 5 * (s + 15), 1130 + k // 5 * (s + 40); col = rgb(c["hex"]); d.rounded_rectangle([x, yy, x + s, yy + s], 12, fill=col, outline=(150, 140, 124), width=1); d.text((x + s / 2, yy + s + 5), str(c["code"]), font=F("m", 21), fill=INK, anchor="ma")
               d.rounded_rectangle([62, 1398, 938, 1454], 28, fill=SAGE); d.text((500, 1426), "Stitch in the app or print it  ·  threadedfields.com", font=F("b", 27), fill=(255, 252, 244), anchor="mm"); return im
 
-          PICS = {"chart": lambda m: p_chart(m, True), "symbols": lambda m: p_chart(m, False), "key": p_key, "get": p_get, "pin": p_pin}
+          def cross(S):
+              """one stitch, S pixels wide: how much thread covers each pixel, and how light it is. Two threads crossing, the top one catching the light."""
+              k = 4; n = S * k; y, x = np.mgrid[0:n, 0:n] / (n - 1.0); cov = np.zeros((n, n)); lig = np.ones((n, n))
+              for u, v, base in ((x + y - 1, x - y, .84), (x - y, x + y - 1, 1.04)):  # / underneath, then \\ on top
+                  w = np.abs(u) / 1.414; m = (w < .27) & (np.abs(v) < 1.02 - .55 * w); r = np.sqrt(np.clip(1 - (w / .27) ** 2, 0, 1)); l = base * (.72 + .33 * r) + .035 * np.sin((v * 4 + u * 3) * 6.283) * r
+                  if base > 1: lig = np.where((w >= .27) & (w < .32) & (np.abs(v) < .95), lig * .80, lig)
+                  cov = np.where(m, 1, cov); lig = np.where(m, l, lig)
+              f = lambda a: a.reshape(S, k, S, k).mean((1, 3)); c = f(cov); l = f(lig * cov) / np.maximum(c, 1e-3); return c, l * .99 / ((l * c).sum() / c.sum())
 
-          def make(meta, cover, pv, out):
+          def stitched(cells, S, fabric=(247, 242, 230)):
+              """cells: rows x columns x 4 (red, green, blue, 1 where there is a stitch) drawn as cross stitches on Aida"""
+              h, w = cells.shape[:2]; c, l = cross(S); y, x = np.mgrid[0:S, 0:S]; d = np.hypot(np.minimum(x, S - 1 - x), np.minimum(y, S - 1 - y)); fb = np.where(d < S * .12, .80, 1.0) * (1 - .035 * ((x + y) % 3 == 0))
+              big = np.repeat(np.repeat(cells, S, 0), S, 1).astype(np.float32); C = np.tile(c, (h, w)) * big[..., 3]; L = np.tile(l, (h, w)); F = np.tile(fb, (h, w)); col = 255 * (big[..., :3] / 255) ** .96
+              return Image.fromarray(np.clip((col * L[..., None]) * C[..., None] + np.array(fabric) * F[..., None] * (1 - .42 * big[..., 3:]) * (1 - C[..., None]), 0, 255).astype(np.uint8))
+
+          def grid_of(pv_png, w, h):
+              """the small pattern picture kept with each Shop pattern has a whole number of pixels for every stitch"""
+              a = np.asarray(pv_png.convert("RGB")); k = a.shape[1] // w if w else 0
+              if k < 1 or a.shape[1] != w * k or a.shape[0] != h * k: return None
+              g = a[k // 2::k, k // 2::k].astype(np.int32); bare = np.abs(g - np.array([251, 248, 241])).sum(-1) <= 2
+              return np.dstack([g, ~bare])
+
+          def close_up(cells, n):
+              """the liveliest n x n piece, for the magnified circle"""
+              h, w = cells.shape[:2]; n = min(n, h, w); best = None
+              for y in range(0, h - n + 1, max(1, (h - n) // 24 or 1)):
+                  for x in range(0, w - n + 1, max(1, (w - n) // 24 or 1)):
+                      c = cells[y:y + n, x:x + n]; m = c[..., 3] > 0; full = m.mean()
+                      if full < .3: continue
+                      v = c[..., :3][m]; mid = 1 - (abs((x + n / 2) / w - .5) + abs((y + n / 2) / h - .45)); pale = (v.min(1) > 225).mean(); s = full * .6 + min(60, v.std(0).mean()) / 60 + min(12, len(np.unique(v, axis=0))) / 16 + mid * .5 - pale * .9
+                      if best is None or s > best[0]: best = (s, x, y)
+              x, y = (best[1], best[2]) if best else ((w - n) // 2, (h - n) // 2); return x, y, n
+
+          def p_stitched(m):
+              im = linen(1000, 1000); g = m["grid"]; h, w = g.shape[:2]; head(im, "How it looks stitched", f"{w} × {h} stitches, about {w / 14 * 2.54:.0f} × {h / 14 * 2.54:.0f} cm on 14-count Aida")
+              S = max(4, min(10, 2400 // max(w, h))); pic = contain(stitched(g, S), 740, 740); x0, y0 = (1000 - pic.width - 28) // 2, 176 + (740 - pic.height) // 2; paste_card(im, pic, (x0, y0), 14)
+              n = 16; x, y, n = close_up(g, n); D = 236; z = stitched(g[y:y + n, x:x + n], 34).resize((D * 2, D * 2), Image.LANCZOS); k = Image.new("L", (D * 2, D * 2), 0); ImageDraw.Draw(k).ellipse([0, 0, D * 2 - 1, D * 2 - 1], fill=255)
+              ring = Image.new("RGBA", (D * 2 + 48, D * 2 + 48), (0, 0, 0, 0)); ImageDraw.Draw(ring).ellipse([0, 0, D * 2 + 47, D * 2 + 47], fill=(196, 154, 82, 255)); ImageDraw.Draw(ring).ellipse([14, 14, D * 2 + 33, D * 2 + 33], fill=(250, 245, 236, 255)); ring.paste(z, (24, 24), k); ring = ring.resize((D + 24, D + 24), Image.LANCZOS)
+              cx, cy = x0 + 14 + (x + n / 2) / w * pic.width, y0 + 14 + (y + n / 2) / h * pic.height; spots = [(X, Y) for X in (20, 1000 - ring.width - 20) for Y in (936 - ring.height, 170)]; full = np.asarray(Image.fromarray((g[..., 3] > 0).astype(np.uint8) * 255).resize(pic.size)) > 0; ga = np.asarray(im.convert("L"), dtype=np.float32)  # the quietest corner, so it hides as little as possible
+              X, Y = min(spots, key=lambda q: ga[max(y0, q[1]) + 14:min(y0 + pic.height, q[1] + ring.height), max(x0, q[0]) + 14:min(x0 + pic.width, q[0] + ring.width)].std() + (45 if q[1] < 500 and full[:260, :260].mean() * (q[0] < 500) + full[:260, -260:].mean() * (q[0] > 500) > .3 else 0) + (999 if q[0] - 40 < cx < q[0] + ring.width + 40 and q[1] - 40 < cy < q[1] + ring.height + 40 else 0))
+              b = im.convert("RGBA"); sh = Image.new("RGBA", im.size, (0, 0, 0, 0)); sh.paste((60, 40, 20, 110), (X + 4, Y + 10), ring.getchannel("A")); b = Image.alpha_composite(b, sh.filter(ImageFilter.GaussianBlur(12))); b.alpha_composite(ring, (X, Y)); im = b.convert("RGB")
+              d = ImageDraw.Draw(im); r = max(16, n / w * pic.width / 2 + 5); d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(196, 154, 82), width=5); return im
+
+          def p_share(m):
+              """the wide picture Facebook, WhatsApp and Messenger show when someone sends the link"""
+              im = linen(1200, 630); d = ImageDraw.Draw(im); stitched_border(d, (16, 16, 1184, 614)); g = m.get("grid")
+              a = contain(m["cover"], 440, 440); 
+              if g is not None:
+                  s = contain(stitched(g, max(4, min(8, 1600 // max(g.shape[:2])))), 400, 400); a = contain(m["cover"], 330, 330); paste_card(im, a, (560, 48), 8); paste_card(im, s, (1152 - s.width - 20, 590 - s.height - 24), 10)
+              else: paste_card(im, a, (690 - 0, (630 - a.height - 24) // 2), 12)
+              d = ImageDraw.Draw(im); d.text((56, 58), "Threaded Fields", font=F("serif", 36), fill=SAGE); f = F("serif", 58); L = wrap(m["title"], f, 470, d)
+              if len(L) > 3: f = F("serif", 46); L = wrap(m["title"], f, 470, d)[:4]
+              y = 146
+              for l in L: d.text((56, y), l, font=f, fill=PLUM); y += int(f.size * 1.18)
+              d.text((56, y + 18), (m["lv"] + " c" if m["lv"] else "C") + "ross stitch pattern", font=F("m", 28), fill=INK); d.text((56, y + 58), f"{m['w']} × {m['h']} · {m['colours']} DMC colours", font=F("m", 25), fill=MUTE)
+              d.rounded_rectangle([56, 536, 370, 584], 24, fill=SAGE); d.text((213, 560), "threadedfields.com", font=F("b", 24), fill=(255, 252, 244), anchor="mm"); return im
+
+          def own_pages(done):
+              """every pattern gets its own address, threadedfields.com/p/<name>/, so a shared link shows its own name and picture"""
+              base = open("p/index.html", encoding="utf-8").read(); e = lambda s: html.escape(str(s), quote=True)
+              for slug, t, desc, img, big in done:
+                  if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", slug): continue
+                  url = f"{SITE}/p/{slug}/"; s = re.sub(r"<title>.*?</title>", lambda _: f"<title>{e(t)} cross stitch pattern · Threaded Fields</title>", base, count=1); s = re.sub(r'<meta (?:name="description"|property="og:[^"]*"|name="twitter:[^"]*")[^>]*>\n?', "", s)
+                  meta = [f'<meta name="description" content="{e(desc)}">', f'<link rel="canonical" href="{url}">', '<meta property="og:type" content="product">', '<meta property="og:site_name" content="Threaded Fields">', f'<meta property="og:url" content="{url}">', f'<meta property="og:title" content="{e(t)} cross stitch pattern">', f'<meta property="og:description" content="{e(desc)}">', f'<meta property="og:image" content="{e(img)}">']
+                  if big: meta += ['<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">', '<meta name="twitter:card" content="summary_large_image">']
+                  s = s.replace("<title>", "\n".join(meta) + f'\n<script>window.TF_SLUG="{slug}"</script>\n<title>', 1); f = f"p/{slug}/index.html"
+                  if not os.path.exists(f) or open(f, encoding="utf-8").read() != s: os.makedirs(f"p/{slug}", exist_ok=True); open(f, "w", encoding="utf-8").write(s)
+              names = {x[0] for x in done}
+              for n in os.listdir("p"):
+                  if os.path.isfile(f"p/{n}/index.html") and n not in names and "window.TF_SLUG" in open(f"p/{n}/index.html", encoding="utf-8").read(): shutil.rmtree(f"p/{n}")
+
+          def small_pictures():
+              """the exact little pattern pictures the opening screen already shows to everyone"""
+              if os.environ.get("TF_MOCK"): f = os.path.join(os.environ["TF_MOCK"], "gallery_pv.json"); return json.load(open(f)) if os.path.exists(f) else []
+              rq = urllib.request.Request(U.replace("/rpc/", "/") + "gallery?select=id,slug,pv&published=eq.true", headers={"apikey": K})
+              with urllib.request.urlopen(rq, timeout=120) as r: return json.loads(r.read())
+
+          PICS = {"chart": lambda m: p_chart(m, True), "symbols": lambda m: p_chart(m, False), "key": p_key, "get": p_get, "pin": p_pin, "share": p_share}
+
+          def make(meta, cover, pv, out, grid=None):
               pal = [dict(c) for c in (pv.get("pal") or [])]
               for k, c in enumerate(pal):
                   if not c.get("sym"): c["sym"] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[k % 32]
@@ -187,7 +266,8 @@ jobs:
               use = {}
               for v in pv["g"]:
                   if v is not None and 0 <= v < len(pal): use[pal[v]["code"]] = use.get(pal[v]["code"], 0) + 1
-              m = dict(meta, cover=cover.convert("RGB"), pv=pv, pal=pal, use=use)
+              m = dict(meta, cover=cover.convert("RGB"), pv=pv, pal=pal, use=use, grid=grid)
+              if grid is not None: p_stitched(m).save(f"{out}-stitched.jpg", quality=84, optimize=True, progressive=True)
               for k, fn in PICS.items(): fn(m).save(f"{out}-{k}.jpg", quality=86, optimize=True, progressive=True)
 
           def main():
@@ -195,7 +275,9 @@ jobs:
               now = datetime.datetime.now(datetime.timezone.utc); today = now.strftime("%Y-%m-%d"); ix = "previews/index.json"; first = not os.path.exists(ix)
               idx = {} if first else json.load(open(ix)); old_feed = open("feed.xml", encoding="utf-8").read() if os.path.exists("feed.xml") else ""
               x = lambda s: html.escape(str(s if s is not None else ""), quote=False).replace('"', "&quot;"); enc = lambda s: urllib.parse.quote(s, safe="!'()*~-_.")
-              rows = rpc("shop_list") or []; items, keep, seen = [], set(), set()
+              rows = rpc("shop_list") or []; items, keep, seen, done = [], set(), set(), []
+              try: small = {k: q.get("pv") for q in small_pictures() for k in (q.get("id"), q.get("slug")) if k and q.get("pv")}
+              except Exception as ex: small = {}; print("no small pattern pictures this time", repr(ex))
               for r in rows:
                   slug = r.get("slug") or r["id"]
                   try: p = rpc("shop_page", {"sl": slug})
@@ -216,13 +298,15 @@ jobs:
                   try:
                       pv = rpc("shop_preview", {"sl": slug})
                       if pv and pv.get("g") and pv.get("pal"):
-                          meta["colours"] = meta["colours"] or len(pv["pal"]); h = hashlib.sha1((VER + json.dumps([meta, pv], sort_keys=True)).encode() + buf).hexdigest()[:16]
-                          if e.get("hash") != h or not all(os.path.exists(f"previews/{slug}-{k}.jpg") for k in PICS):
-                              print("making pictures:", slug, flush=True); make(meta, Image.open(io.BytesIO(buf)), pv, f"previews/{slug}"); e["hash"] = h
+                          meta["colours"] = meta["colours"] or len(pv["pal"]); h = hashlib.sha1((VER + json.dumps([meta, pv], sort_keys=True)).encode() + buf).hexdigest()[:16]; s1 = small.get(slug) or small.get(r["id"]) or ""; h2 = hashlib.sha1(s1.encode()).hexdigest()[:12] if s1 else e.get("pv"); grid = None
+                          if e.get("hash") != h or e.get("pv") != h2 or not all(os.path.exists(f"previews/{slug}-{k}.jpg") for k in PICS):
+                              if s1.startswith("data:image/"): grid = grid_of(Image.open(io.BytesIO(base64.b64decode(s1.split(",", 1)[1]))), meta["w"], meta["h"])
+                              print("making pictures:", slug, "" if grid is not None else "(no stitched picture)", flush=True); make(meta, Image.open(io.BytesIO(buf)), pv, f"previews/{slug}", grid); e["hash"] = h; e["pv"] = h2
                   except Exception as ex: print("no preview pictures for", slug, repr(ex))
                   d = (p.get("descr") or "").strip(); d = d and (d if d[-1] in ".!?" else d + ".") + " "
                   desc = (f"{p['title']} cross stitch pattern{' (' + lv.lower() + ')' if lv else ''}. " + (f"{p['w']} × {p['h']} stitches, " if p.get("w") and p.get("h") else "") + (f"{p['colours']} DMC colours. " if p.get("colours") else "") + d
                           + "Stitch it in the Threaded Fields app and mark off each stitch, or print the PDF. #crossstitch #crossstitchpattern #embroidery #needlework #threadedfields")
+                  sh = f"previews/{slug}-share.jpg"; big = os.path.exists(sh); done.append((slug, p["title"], desc.split(" #crossstitch")[0].replace("Stitch it in the Threaded Fields app and mark off each stitch, or print the PDF.", "Stitch it free in the Threaded Fields app this month." if r.get("free") else "Stitch it in the Threaded Fields app and mark off each stitch, or print the PDF."), f"{SITE}/{sh}" if big else img[0], big))
                   dt = datetime.datetime.fromisoformat((r.get("created") or now.isoformat()).replace("Z", "+00:00")).astimezone(datetime.timezone.utc); link = f"{SITE}/p/?{enc(slug)}"; pin = f"previews/{slug}-pin.jpg"; has = os.path.exists(pin) and bool(e.get("hash"))
                   tall = (f"{SITE}/{pin}", "image/jpeg", os.path.getsize(pin)) if has else None
                   it = {"title": f"{p['title']} cross stitch pattern", "desc": desc, "slug": slug}
@@ -243,6 +327,7 @@ jobs:
                   for f in os.listdir("previews"):
                       if f.endswith(".jpg") and f.rsplit("-", 1)[0] not in seen: os.remove("previews/" + f)
               json.dump(idx, open(ix, "w"), indent=1, sort_keys=True)
+              if done and os.path.exists("p/index.html"): own_pages(done)
               if not items: print("no patterns came back, feed left as it was"); return
               allit = sorted(extra, key=lambda i: i["date"], reverse=True) + items; it = "\n".join(f"""<item>
           <title>{x(i["title"])}</title>
@@ -285,7 +370,7 @@ jobs:
           </style>
           </head>""")
           rep("""${r.cover?`<img src="${esc(r.cover)}" alt="${esc(ttl)}">`:'<div class="noimg">🧵</div>'}</div>""",
-              """<div class="gal" id="gal" tabindex="0" role="group" aria-label="Pictures of this pattern"><div data-c="Finished picture">${r.cover?`<img src="${esc(r.cover)}" alt="${esc(ttl)}">`:'<div class="noimg">🧵</div>'}</div>${[["chart","A peek at the chart"],["symbols","Black and white chart"],["key","Thread list"],["get","What you get"]].map(([k,c])=>`<div data-c="${c}"><img class="pvw" src="/previews/${encodeURIComponent(r.slug||r.id)}-${k}.jpg" alt="${c}: ${esc(r.title)}" width="1000" height="1000" decoding="async"></div>`).join("")}</div><div class="galn" id="galn" hidden><button type="button" data-g="-1" aria-label="Previous picture">◀</button><span id="galc" aria-live="polite"></span><button type="button" data-g="1" aria-label="Next picture">▶</button></div></div>""")
+              """<div class="gal" id="gal" tabindex="0" role="group" aria-label="Pictures of this pattern"><div data-c="The picture">${r.cover?`<img src="${esc(r.cover)}" alt="${esc(ttl)}">`:'<div class="noimg">🧵</div>'}</div>${[["chart","A peek at the chart"],["symbols","Black and white chart"],["key","Thread list"],["get","What you get"]].map(([k,c])=>`<div data-c="${c}"><img class="pvw" src="/previews/${encodeURIComponent(r.slug||r.id)}-${k}.jpg" alt="${c}: ${esc(r.title)}" width="1000" height="1000" decoding="async"></div>`).join("")}</div><div class="galn" id="galn" hidden><button type="button" data-g="-1" aria-label="Previous picture">◀</button><span id="galc" aria-live="polite"></span><button type="button" data-g="1" aria-label="Next picture">▶</button></div></div>""")
           rep(""":""}`;covers()}
           main();""", """:""}`;covers();gallery()}
           // swipe through the finished picture, the chart, the threads and what you get; a picture that isn't ready yet is left out
@@ -303,7 +388,7 @@ jobs:
         run: |
           git config user.name "Threaded Fields feed"
           git config user.email "feed@threadedfields.com"
-          git add -A feed.xml pins previews p/index.html
+          git add -A feed.xml pins previews p
           if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
           git commit -m "Pinterest feed: update"
           git pull --rebase
