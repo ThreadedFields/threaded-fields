@@ -11,6 +11,11 @@
   "old": 1,
   "pv": "ed281a2b8ed2"
  },
+ "black-cat-with-lilac": {
+  "added": "2026-12-26",
+  "hash": "9f8753b705528851",
+  "pv": "6b5bd241ad98"
+ },
  "blue-tit-and-blossom": {
   "added": "2026-12-25",
   "hash": "becab19135559296",
@@ -69,11 +74,21 @@
   "old": 1,
   "pv": "31d0577b0716"
  },
+ "red-fox-portrait": {
+  "added": "2026-12-26",
+  "hash": "caf83d3afc716c11",
+  "pv": "f1e5ca8ebdf7"
+ },
  "roller-and-mimosa": {
   "added": "2026-12-25",
   "hash": "d0309f90f176c01c",
   "old": 1,
   "pv": "50c36b2540c8"
+ },
+ "snow-leopard": {
+  "added": "2026-12-26",
+  "hash": "8e06e105a68aac86",
+  "pv": "375d40c53152"
  },
  "sunbird-on-proteas": {
   "added": "2026-12-25",
