@@ -20,17 +20,36 @@ jobs:
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main  # the newest files, even when this run waited behind another one
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Keep the fonts between runs
+        uses: actions/cache@v4
+        with:
+          path: /tmp/fonts
+          key: tf-video-fonts-1
       - name: Get the tools
         run: |
           pip install pillow numpy scipy opencv-python-headless
           command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
           ls /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf || (sudo apt-get update && sudo apt-get install -y fonts-dejavu-core)
           mkdir -p /tmp/fonts /tmp/tf
-          curl -fsSL -o /tmp/fonts/Lora-Italic-Variable.ttf "https://github.com/google/fonts/raw/main/ofl/lora/Lora-Italic%5Bwght%5D.ttf"
-          for f in Regular Medium Light Bold; do curl -fsSL -o /tmp/fonts/Poppins-$f.ttf "https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-$f.ttf"; done
+          # fonts: only fetched when they aren't kept from last time. Two addresses, several tries each (a busy moment stopped the 26 Dec runs)
+          get() {
+            [ -s "/tmp/fonts/$1" ] && return 0
+            for n in 1 2 3 4 5; do
+              for b in https://raw.githubusercontent.com/google/fonts/main https://github.com/google/fonts/raw/main; do
+                if curl -fsSL --max-time 60 -o "/tmp/fonts/$1.part" "$b/$2"; then mv "/tmp/fonts/$1.part" "/tmp/fonts/$1"; return 0; fi
+              done
+              echo "trying $1 again"; sleep $((n * 15))
+            done
+            echo "could not get $1"; return 1
+          }
+          get Lora-Italic-Variable.ttf "ofl/lora/Lora-Italic%5Bwght%5D.ttf"
+          for f in Regular Medium Light Bold; do get "Poppins-$f.ttf" "ofl/poppins/Poppins-$f.ttf"; done
+          rm -f /tmp/fonts/*.part
       - name: Write the video maker
         run: |
           cat > /tmp/tf/tfstyle.py <<'TFEOF'
@@ -1088,7 +1107,7 @@ jobs:
           U = "https://mgqhfavlvsjtgsrouzvh.supabase.co/rest/v1/rpc/"; K = "sb_publishable_C6uJta5xPICpwGIZs-DFTA_Yv_V_kme"
           SITE = "https://threadedfields.com"; VER = "v4"; LAUNCH = "2026-12-23"
           # videos to send out again (slug: the release date to undo), e.g. one Make missed
-          REPOST = {"sunflower-bee": "2026-12-23", "long-tailed-tits-in-winter": "2026-12-26"}
+          REPOST = {"sunflower-bee": "2026-12-23"}
           LV = {"easy": "Easy", "medium": "Medium", "detailed": "Detailed"}
           
           def rpc(name, args=None):
