@@ -1088,7 +1088,7 @@ jobs:
           U = "https://mgqhfavlvsjtgsrouzvh.supabase.co/rest/v1/rpc/"; K = "sb_publishable_C6uJta5xPICpwGIZs-DFTA_Yv_V_kme"
           SITE = "https://threadedfields.com"; VER = "v4"; LAUNCH = "2026-12-23"
           # videos to send out again (slug: the release date to undo), e.g. one Make missed
-          REPOST = {"sunflower-bee": "2026-12-23"}
+          REPOST = {"sunflower-bee": "2026-12-23", "long-tailed-tits-in-winter": "2026-12-26"}
           LV = {"easy": "Easy", "medium": "Medium", "detailed": "Detailed"}
           
           def rpc(name, args=None):
@@ -1148,7 +1148,7 @@ jobs:
                             "created": r.get("created") or r.get("created_at") or "", "q": tfvideo.Video.question_for(slug, p["title"])})
                   e.setdefault("added", today); idx[slug] = e
               for slug, day in REPOST.items():
-                  if slug in idx and idx[slug].get("released") == day and not idx[slug].get("repost"):
+                  if slug in idx and day != today and idx[slug].get("released") == day and not idx[slug].get("repost"):
                       idx[slug].pop("released", None); idx[slug].pop("released_at", None); idx[slug]["repost"] = 1; print("will send again:", slug)
               for slug in list(idx):
                   if slug not in seen:
@@ -1249,6 +1249,7 @@ jobs:
           for z in voice/voice.zip voice.zip; do
             if [ -f "$z" ]; then mkdir -p voice; unzip -n -q -j "$z" -d voice; fi
           done
+          rm -f voice/own-2.mp3  # faulty recording: she says "luxur" instead of "pattern" (heard by Nicola, 26 Dec 2026)
       - name: Make the videos
         env:
           TF_FONTS: /tmp/fonts
