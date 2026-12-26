@@ -1,3 +1,5 @@
 Patterns that still need a name recording (ask ChatGPT for these, same voice):
 
+black-cat-with-lilac: This is Black Cat with Lilac, a medium pattern.
 red-fox-portrait: This is Red Fox Portrait, a medium pattern.
+snow-leopard: This is Snow Leopard, a detailed pattern.

@@ -21,6 +21,16 @@
   "q": "Colour chart or black & white?",
   "title": "Bee-eaters in Blossom"
  },
+ "black-cat-with-lilac": {
+  "added": "2026-12-26",
+  "created": "2026-12-26T22:35:09.111748+00:00",
+  "descr": "",
+  "hash": "fecf72c63baa0825",
+  "level": "medium",
+  "price": "\u00a34.49",
+  "q": "Colour chart or black & white?",
+  "title": "Black Cat with Lilac"
+ },
  "blue-tit-and-blossom": {
   "added": "2026-12-23",
   "created": "2026-12-19T21:01:57.530673+00:00",
@@ -134,6 +144,16 @@
   "price": "\u00a35.99",
   "q": "What would you stitch next?",
   "title": "Roller and Mimosa"
+ },
+ "snow-leopard": {
+  "added": "2026-12-26",
+  "created": "2026-12-26T22:46:51.797788+00:00",
+  "descr": "",
+  "hash": "ffec3c186ad1b8e5",
+  "level": "detailed",
+  "price": "\u00a35.99",
+  "q": "Would you stitch this?",
+  "title": "Snow Leopard"
  },
  "sunbird-on-proteas": {
   "added": "2026-12-23",
