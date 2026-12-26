@@ -1,2 +1,3 @@
 Patterns that still need a name recording (ask ChatGPT for these, same voice):
 
+red-fox-portrait: This is Red Fox Portrait, a medium pattern.
