@@ -1,4 +1,4 @@
-# Threaded Fields: pattern videos (updated 24 Dec 2026, with voice)
+# Threaded Fields: pattern videos (updated 26 Dec 2026: the voice is on every video, every file is under 5 MB, and social.xml feeds Instagram and Facebook)
 # Every hour this makes a short video for each Pattern Shop pattern (videos/<pattern>.mp4),
 # in three styles that take turns: cinematic, "how it started", and the info style.
 # ONE video a day is released in videos.xml (newest patterns first, then the older ones).
@@ -1020,17 +1020,73 @@ jobs:
           if __name__ == "__main__":
               make(sys.argv[1], seed=int(sys.argv[2]) if len(sys.argv) > 2 else 0)
           TFEOF
+          cat > /tmp/tf/tfvoice.py <<'TFEOF'
+          # Finishing touch for every video (26 Dec 2026): the Threaded Fields voice and her soft melody on the two styles that had only made-up music,
+          # and a file under 5 MB, because Make.com's free plan can't pass on bigger files.
+          import json, os, re, subprocess, zlib
+          VOICE_DIR = os.environ.get("TF_VOICE", "voice"); LIMIT = 4_550_000
+
+          def run(*a): subprocess.run(["ffmpeg", "-y", "-v", "error", *a], check=True)
+          def secs(p): return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", p], capture_output=True, text=True, check=True).stdout)
+
+          def speak(slug, style, src, out):
+              """name first, then (if there's room) a line about the chart, then a closing question or the website"""
+              seed = zlib.crc32(slug.encode()); T = secs(src)
+              def pick(base, n):
+                  have = sorted(f for f in os.listdir(VOICE_DIR) if re.fullmatch(base + r"-\d+\.mp3", f)); return os.path.join(VOICE_DIR, have[(seed // n) % len(have)]) if have else None
+              name = os.path.join(VOICE_DIR, slug + ".mp3"); first = name if os.path.exists(name) else pick("intro", 1); end = pick("end", 17); mid = pick("look", 7) if style == "info" else None
+              if not first or not end: return False
+              a, c = secs(first), secs(end); t1 = .35; t3 = T - c - .35
+              if t3 < t1 + a + .1: end = None
+              clips = [(first, t1)]
+              if mid and end and t3 - (t1 + a) >= secs(mid) + .3: clips.append((mid, t1 + a + (t3 - t1 - a - secs(mid)) / 2))
+              if end: clips.append((end, t3))
+              # voice at a steady level, music well underneath: quiet while she talks, a little fuller in the gaps
+              mel = os.path.join(VOICE_DIR, "melody.mp3"); mel = mel if os.path.exists(mel) else src  # her own soft melody, on every video
+              def lufs(p):
+                  r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", p, "-map", "0:a", "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
+                  return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", r)[-1])
+              mg = -20.5 - lufs(mel); env = "0"
+              for p, t in clips: env += f"+min(max((t-{t - .35:.2f})/0.3,0),1)*min(max(({t + secs(p) + .3:.2f}-t)/0.4,0),1)"
+              args = ["-i", src]; f = []; n = len(clips) + 1
+              for k, (p, t) in enumerate(clips): args += ["-i", p]; f.append(f"[{k + 1}:a]aformat=sample_rates=44100:channel_layouts=stereo,volume={-15 - lufs(p):.2f}dB,adelay={int(t * 1000)}:all=1[v{k}]")
+              f.append("".join(f"[v{k}]" for k in range(len(clips))) + f"amix=inputs={len(clips)}:normalize=0,apad,atrim=0:{T:.3f}[va]")
+              args += ["-stream_loop", "-1", "-i", mel]
+              f.append(f"[{n}:a]atrim=0:{T:.3f},aformat=sample_rates=44100:channel_layouts=stereo,volume={mg:.2f}dB,volume='1-0.6*min(1,{env})':eval=frame,afade=t=in:d=0.4[md]")
+              f.append(f"[md][va]amix=inputs=2:normalize=0,alimiter=limit=0.84:level=0,afade=t=out:st={T - .3:.3f}:d=0.3[a]")
+              run(*args, "-filter_complex", ";".join(f), "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-t", f"{T:.3f}", out); return True
+
+          def fit(src, out):
+              """two-pass encode to just under the limit; small files are only tidied for streaming"""
+              if os.path.getsize(src) <= LIMIT: run("-i", src, "-c", "copy", "-movflags", "+faststart", out); return
+              T = secs(src); kbps = LIMIT * 8 / T / 1000; log = out + ".pass"
+              for tries in range(3):
+                  v = int((kbps - 100) * (.97 - .06 * tries)); common = ["-i", src, "-vf", "hqdn3d=3:2:6:6", "-c:v", "libx264", "-preset", "slow", "-b:v", f"{v}k", "-pix_fmt", "yuv420p", "-passlogfile", log]
+                  run(*common, "-pass", "1", "-an", "-f", "null", "/dev/null"); run(*common, "-pass", "2", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", out)
+                  if os.path.getsize(out) <= LIMIT + 150_000: break
+              for f in os.listdir(os.path.dirname(log) or "."):
+                  if f.startswith(os.path.basename(log)): os.remove(os.path.join(os.path.dirname(log) or ".", f))
+
+          def finish(slug, style, path, voice=True):
+              a, b = path + ".a.mp4", path + ".b.mp4"
+              try:
+                  src = a if voice and style != "cine" and speak(slug, style, path, a) else path
+                  fit(src, b); os.replace(b, path)
+              finally:
+                  for f in (a, b):
+                      if os.path.exists(f): os.remove(f)
+          TFEOF
           cat > /tmp/tf/tfvideos.py <<'TFEOF'
           # Threaded Fields: makes a short video for each Pattern Shop pattern and a video feed (videos.xml).
           # One video is released per day: new patterns first, then the older ones, so nothing floods.
           import json, os, sys, hashlib, base64, io, datetime, urllib.request, html
           from zoneinfo import ZoneInfo
           sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-          import tfvideo, tfstarted, tfcine, tfnarr
+          import tfvideo, tfstarted, tfcine, tfnarr, tfvoice
           HAVE_VOICE = False
           
           U = "https://mgqhfavlvsjtgsrouzvh.supabase.co/rest/v1/rpc/"; K = "sb_publishable_C6uJta5xPICpwGIZs-DFTA_Yv_V_kme"
-          SITE = "https://threadedfields.com"; VER = "v3"; LAUNCH = "2026-12-23"
+          SITE = "https://threadedfields.com"; VER = "v4"; LAUNCH = "2026-12-23"
           # videos to send out again (slug: the release date to undo), e.g. one Make missed
           REPOST = {"sunflower-bee": "2026-12-23"}
           LV = {"easy": "Easy", "medium": "Medium", "detailed": "Detailed"}
@@ -1075,7 +1131,7 @@ jobs:
                   cb = cover_bytes(p["cover"])
                   style = STYLE.get(slug, "info")
                   vsig = ""
-                  if style == "cine" and HAVE_VOICE:  # the narrated version: remake it when voice clips are added or changed
+                  if HAVE_VOICE:  # every style has the voice: remake it when voice clips are added or changed
                       vsig = "n2" + json.dumps(sorted((f, os.path.getsize(os.path.join("voice", f))) for f in os.listdir("voice") if f != "missing.txt"))
                   hsh = hashlib.sha1((VER + style + vsig + json.dumps(meta, sort_keys=True)).encode() + cb).hexdigest()[:16]
                   e = idx.get(slug) or {}
@@ -1086,6 +1142,7 @@ jobs:
                       print("making", slug, style, "cover", im.size, flush=True)
                       meta_f = f"/tmp/meta-{slug}.json"; json.dump(meta, open(meta_f, "w"))
                       {"cine": (tfnarr.make if HAVE_VOICE else tfcine.make), "started": tfstarted.make}.get(style, tfvideo.make)(meta, cf, out)
+                      tfvoice.finish(slug, style, out, HAVE_VOICE)
                       e["hash"] = hsh
                   e.update({"title": p["title"], "level": p.get("level"), "price": meta["price"], "descr": p.get("descr") or "",
                             "created": r.get("created") or r.get("created_at") or "", "q": tfvideo.Video.question_for(slug, p["title"])})
@@ -1114,7 +1171,7 @@ jobs:
                   txt = "\n".join(lines) + "\n"
                   if not os.path.exists("voice/missing.txt") or open("voice/missing.txt", encoding="utf-8").read() != txt:
                       open("voice/missing.txt", "w", encoding="utf-8").write(txt)
-              write_feed(idx)
+              write_feed(idx); write_social(idx)
           
           def write_feed(idx):
               x = lambda s: html.escape(str(s or ""), quote=True)
@@ -1154,6 +1211,36 @@ jobs:
               if not os.path.exists("videos.xml") or open("videos.xml", encoding="utf-8").read() != xml:
                   open("videos.xml", "w", encoding="utf-8").write(xml); print("videos.xml updated:", len(items), "videos")
           
+          def write_social(idx):
+              """The same daily video for Instagram and Facebook (Make.com reads social.xml). The caption has NO web address, price or number on purpose:
+              Facebook counts any address in a post against a small monthly allowance for links, and Make warns that numbers can stop a Facebook video publishing."""
+              x = lambda s: html.escape(str(s or ""), quote=True); out = []
+              for s, v in sorted([(s, v) for s, v in idx.items() if v.get("released")], key=lambda t: t[1]["released_at"], reverse=True)[:30]:
+                  lv = LV.get(v.get("level") or "", "").lower(); an = "an" if lv[:1] in ("a", "e", "i", "o", "u") else "a"
+                  cap = (f"{v.get('q') or 'Would you stitch this?'} Tell us in the comments! 🧵\n\n{v['title']} is {an} {lv + ' ' if lv else ''}cross stitch pattern from Threaded Fields. "
+                         "Stitch it in the app and tick off every stitch, or print it.\n\nThe link is at the top of our page 💛\n\n#crossstitch #embroidery #diy #handmade #reels")
+                  dt = datetime.datetime.fromisoformat(v["released_at"])
+                  out.append(f"""<item>
+          <title>{x(v['title'])}</title>
+          <link>{SITE}/p/?{x(s)}</link>
+          <guid isPermaLink="false">tf-social-{x(s)}-{x(v["released"])}</guid>
+          <pubDate>{dt.strftime('%a, %d %b %Y %H:%M:%S %z')}</pubDate>
+          <description>{x(cap)}</description>
+          <enclosure url="{SITE}/videos/{x(s)}.mp4" length="{os.path.getsize(f'videos/{s}.mp4')}" type="video/mp4"/>
+          </item>""")
+              xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+          <rss version="2.0">
+          <channel>
+          <title>Threaded Fields daily video for Instagram and Facebook</title>
+          <link>{SITE}/p/</link>
+          <description>One pattern video a day.</description>
+          <language>en-gb</language>
+          {chr(10).join(out)}
+          </channel>
+          </rss>
+          """
+              if not os.path.exists("social.xml") or open("social.xml", encoding="utf-8").read() != xml: open("social.xml", "w", encoding="utf-8").write(xml)
+
           if __name__ == "__main__":
               main()
           TFEOF
@@ -1172,7 +1259,7 @@ jobs:
         run: |
           git config user.name "Threaded Fields videos"
           git config user.email "feed@threadedfields.com"
-          git add -A videos videos.xml
+          git add -A videos videos.xml social.xml
           [ -f voice/missing.txt ] && git add voice/missing.txt || true
           if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
           git commit -m "Pattern videos: update"
