@@ -728,7 +728,7 @@ jobs:
                   have = sorted(k for k in texts if re.fullmatch(base + r"-\d+", k) and os.path.exists(os.path.join(VOICE_DIR, k + ".mp3")))
                   return have[(seed // n) % len(have)] if have else base + "-1"
               order = [pick("intro", 1)] + ([slug] if os.path.exists(name_f) else []) + [pick("look", 7), pick("track", 11), pick("own", 13), pick("end", 17)]
-              texts[slug] = f"This is {meta['title']}, " + ("an " if lv.lower().startswith(("a", "e", "i", "o", "u")) else "a ") + (lv.lower() or "cross stitch") + " pattern."
+              if slug not in texts: texts[slug] = f"This is {meta['title']}, " + ("an " if lv.lower().startswith(("a", "e", "i", "o", "u")) else "a ") + (lv.lower() or "cross stitch") + " pattern."
               t = 0.6; segs = []; voice = []
               for k in order:
                   a = load(os.path.join(VOICE_DIR, k + ".mp3")); parts = speech_parts(a)
@@ -1185,8 +1185,7 @@ jobs:
                   miss = sorted(s for s in idx if not os.path.exists(os.path.join("voice", s + ".mp3")))
                   lines = ["Patterns that still need a name recording (ask ChatGPT for these, same voice):", ""]
                   for s in miss:
-                      v = idx[s]; lv = (v.get("level") or "").lower()
-                      lines.append(f"{s}: This is {v['title']}, " + ("an " if lv[:1] in "aeiou" and lv else "a ") + (lv or "cross stitch") + " pattern.")
+                      lines.append(f"{s}: This is the {idx[s]['title']} pattern.")
                   txt = "\n".join(lines) + "\n"
                   if not os.path.exists("voice/missing.txt") or open("voice/missing.txt", encoding="utf-8").read() != txt:
                       open("voice/missing.txt", "w", encoding="utf-8").write(txt)
