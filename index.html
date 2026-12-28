@@ -5088,6 +5088,9 @@ const _invAdm=admDraw;admDraw=function(p,d){const r=_invAdm.apply(this,arguments
 #admp .dgb table th{overflow-wrap:normal;word-break:normal;font-size:13.5px;padding-left:3px;padding-right:3px}#admp .dgb .acard b{overflow-wrap:break-word}#admp .dgb .acard .row{flex-wrap:wrap}#admp .dgb .acard .srow .row,#admp .dc>.dh.row{flex-wrap:nowrap!important}#admp .dgb .acard .row>span:not(.dt):not(.memem){white-space:nowrap;min-width:0}
 #admp #admsales>.admf:not(details .admf){display:flex;flex-wrap:wrap;gap:4px 18px}#admp #admsales>.admf>span{white-space:nowrap}
 @media(prefers-reduced-motion:reduce){#admp .dgh::after,#admp .dc>.dh::after{transition:none}}
+#admp #admshare{margin:12px 0;border:1px solid #d3c7ab;border-radius:16px;background:#f1e9d8;padding:12px 14px}#admp #admshare>.dh{min-height:36px}#admp #admshare>.dh b{font-size:19px}
+#admp .shr{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #ddd2bb}#admp .shr>div{flex:1;min-width:0}#admp .shr b{display:block;font-size:16.5px;line-height:1.3}#admp .shr small{display:block;font-size:14px;color:#66654f;line-height:1.3}
+#admp .shr button{flex:none;min-height:46px;min-width:66px;margin:0;padding:0 11px;border:1.5px solid #55603f;border-radius:12px;background:#fbf8f1;color:#3f4830;font:inherit;font-size:15.5px;font-weight:700}#admp .shr button.shrs{background:#55603f;color:#fbf7ee}
 #admp .dgtabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 2px}#admp .dgtabs button{min-height:52px;border:1.5px solid #55603f;border-radius:14px;background:#fbf8f1;color:#3f4830;font:inherit;font-weight:700;font-size:17px}#admp .dgtabs button[aria-pressed="true"]{background:#55603f;color:#fbf7ee}
 #admp .admb:not(.cal)>#admmk{display:none}#admp .admb.cal>*:not(.dgtabs):not(#admmk):not(:first-child){display:none!important}#admp #admmk{border:0;background:none;padding:0}
 #admp #admmk details{margin:10px 0 0;background:#fbf8f1;color:#34362a;border:1px solid #ddd2bb;border-radius:14px;padding:4px 14px}#admp #admmk summary{display:flex;align-items:center;gap:8px;min-height:48px;color:#34362a;font-size:17px;font-weight:700;list-style:none;cursor:pointer}#admp #admmk summary::-webkit-details-marker{display:none}#admp #admmk summary>span{flex:1}
@@ -5097,12 +5100,29 @@ const _invAdm=admDraw;admDraw=function(p,d){const r=_invAdm.apply(this,arguments
 <script>
 /* ---------- Dashboard in drop-downs (28 Dec 2026): groups, with each section a drop-down inside. What's open is remembered on this device. ---------- */
 let DG_TAB="dash";
-const DG=[["in","🚀 Bringing people in","Where they come from, invites, when they visit, your links",["admsrc","adminv","admlnk","admhrs","admref"]],
+const DG=[["shr","","",["admshare"]],["in","🚀 Bringing people in","Where they come from, invites, when they visit, your links",["admsrc","adminv","admlnk","admhrs","admref"]],
  ["num","📊 Visitors and sign-ups","Day by day, and how visitors start",["admday",/^From visit to member/,/^Visitors per day/,/^Sign-ups per day/,"admstart"]],
  ["shop","🧵 Shop and patterns","Sales, free pattern, community",[/Pattern sales/,"admgal","admfree","admcom",/What members are stitching/,"admimp","admlib"]],
  ["mem","👥 Members and Plus","Who's active, Plus, reviews, emails, messages",["admmem",/^✦ Plus members now/,"tiles","admrev","admem"]],
  ["more","","",[/^More detail/]],["oth","📁 Everything else","",[]]];
 let DG_OPEN=(()=>{try{const x=JSON.parse(localStorage.getItem("tf_dashopen")||"[]");return new Set(Array.isArray(x)?x:[])}catch(e){return new Set()}})(),DG_OBS=null;
+// links Nicola can send to people, each with a short friendly message (28 Dec 2026)
+const SHR=[["guide","🪡 How to cross stitch","For someone who's new to it","Here's a simple guide to cross stitch, with pictures of every step and a little free heart to practise on 🧵","/how-to-cross-stitch"],
+ ["use","🗺️ How to use a pattern","For someone stuck on a chart","This explains how to read a cross stitch pattern, with the symbols, the fabric size and where to start 🧵","/how-to-use-a-cross-stitch-pattern"],
+ ["free","🎁 Free patterns","The three ways to stitch for free","Here's how to get free cross stitch patterns, with a new one every month 🎁","/free-cross-stitch-patterns"],
+ ["maker","📷 Free pattern maker","Turn a photo into a pattern","You can turn your own photo into a cross stitch pattern here. It's free to try, with no sign-up needed 📷","/cross-stitch-pattern-maker"],
+ ["pdf","📄 Pattern PDFs","For someone who likes to print","You can make your own cross stitch pattern to print, or choose a ready-made one 📄","/cross-stitch-pattern-pdf"],
+ ["shop","🧵 The Pattern Shop","All the ready-made patterns","Have a look at our ready-made cross stitch patterns 💛","/p/"],
+ ["inv","💛 Your invite link","A free week of Plus for a friend","",""]];
+function shrGet(k){const x=SHR.find(r=>r[0]===k);if(!x)return null;return k==="inv"?(INV&&INV.code?{t:invText(),u:invLink()}:null):{t:x[3],u:"https://threadedfields.com"+x[4]}}
+function shrCard(box){if($("admshare"))return;const c=document.createElement("div");c.className="acard";c.id="admshare";
+  c.innerHTML='<b>🔗 Links to share</b><p class="mu">Copy gives you a short message with the link in it. Share opens WhatsApp, Facebook and the rest.</p>'+SHR.map(r=>`<div class="shr"><div><b>${r[1]}</b><small>${r[2]}</small></div><button type="button" data-shrc="${r[0]}" aria-label="Copy: ${r[1]}">Copy</button><button type="button" class="shrs" data-shrs="${r[0]}" aria-label="Share: ${r[1]}">Share</button></div>`).join("")+'<p class="mu" id="shrn" role="status">On Facebook, the words get left out. They are copied when you tap Share, so press and hold in your post and tap Paste.</p>';
+  box.appendChild(c)}
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-shrc],[data-shrs]");if(!b)return;const o=shrGet(b.dataset.shrc||b.dataset.shrs),n=$("shrn");
+  if(!o){if(n)n.textContent="Your invite link hasn't loaded yet. Open your Account page once, then try again.";return}
+  const t=o.t+" "+o.u,was=b.dataset.shrc?"Copy":"Share";if(b.dataset.shrc||!navigator.share){invCopy(t,b,was);return}
+  try{navigator.clipboard.writeText(t).catch(()=>{})}catch(x){}
+  try{await navigator.share({title:"Threaded Fields",text:o.t,url:o.u})}catch(x){if(x&&x.name!=="AbortError")invCopy(t,b,was)}});
 function dgSave(){try{localStorage.setItem("tf_dashopen",JSON.stringify([...DG_OPEN]))}catch(e){}}
 function dgTitle(c){const h=c.querySelector(":scope > .dh");const b=(h||c.firstElementChild||c);const t=b.matches&&b.matches("b")?b:b.querySelector("b")||b;return(t.textContent||"").replace(/\s+/g," ").trim()}
 function dgPlace(c){const t=dgTitle(c),id=c.classList.contains("admg")?"tiles":c.id;for(let i=0;i<DG.length;i++){const k=DG[i][3].findIndex(x=>typeof x==="string"?x===id:id!=="tiles"&&x.test(t));if(k>=0)return[i,k]}return[DG.length-1,0]}
@@ -5116,7 +5136,7 @@ function dgCard(c,need){if(!c.classList.contains("acard"))return;const key="c:"+
   const h=c.querySelector(":scope > .dh"),o=DG_OPEN.has(key);c.classList.toggle("dopen",o);h.setAttribute("aria-expanded",o);dgBadge(h,need,null)}
 function dgBadge(h,n,before){let s=h.querySelector(":scope > .dneed");if(!n){if(s)s.remove();return}if(!s){s=document.createElement("span");s.className="dneed";h.append(s)}const t=n+" to check";if(s.textContent!==t)s.textContent=t}
 function dgRun(){const p=$("admp"),box=p&&p.querySelector(".admb");if(!box||!box.querySelector(".admg"))return;if(DG_OBS)DG_OBS.disconnect();try{
-  const first=box.querySelector(":scope > .admg"),top=first&&!first.previousElementSibling.classList.contains("dg")&&first.dataset.keep!=="0"?first:null;if(top)top.dataset.top="1";
+  shrCard(box);const first=box.querySelector(":scope > .admg"),top=first&&!first.previousElementSibling.classList.contains("dg")&&first.dataset.keep!=="0"?first:null;if(top)top.dataset.top="1";
   const items=[...box.querySelectorAll(":scope > .acard,:scope > .admg,:scope > #admlib,:scope > .dg > .dgb > *")].filter(e=>!e.dataset.top&&e.id!=="admmk"),by=DG.map(()=>[]);
   items.forEach((e,i)=>{const[a,b]=dgPlace(e);by[a].push([b,i,e])});
   if(!box.querySelector(".dgtabs"))box.firstElementChild.insertAdjacentHTML("afterend",'<div class="dgtabs" role="group" aria-label="Dashboard or calendar"><button type="button" data-dgt="dash">📊 Dashboard</button><button type="button" data-dgt="cal">🗓 Calendar</button></div>');
