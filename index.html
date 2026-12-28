@@ -4996,6 +4996,7 @@ const _diaPan=stPanel;stPanel=function(){const r=_diaPan.apply(this,arguments);t
 .inv h3{font:600 25px/1.15 "Cormorant Garamond",Georgia,serif;margin:0 0 4px;color:#3f4830}.inv p{margin:6px 0}.inv .mu{color:#6f6e5d}.inv button{color:#2f2f25;background:#fff;border-color:#d3c7ab}.inv button.pri{background:#3f6b4a;border-color:#3f6b4a;color:#fff}
 .invl{display:flex;gap:8px;margin:10px 0}.invl div{flex:1;min-width:0;border:1.5px dashed #c49a52;border-radius:12px;padding:10px 12px;background:#fff;font-weight:700;font-size:15.5px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}.invl button{min-height:46px}
 .dots{display:flex;gap:10px;margin:8px 0}.dots i{flex:1;min-height:50px;border-radius:12px;border:1.5px solid #d3c7ab;background:#fff;display:grid;place-items:center;text-align:center;font-style:normal;font-size:15px;color:#6f6e5d}.dots i.on{background:#55603f;border-color:#55603f;color:#fff;font-weight:700}
+.invfb{font-size:15px;background:#f7f2e7;border-radius:12px;padding:9px 12px;color:#4f4a3c}.invfb.on{background:#e6efdf;color:#2f4a2f}
 .invr{border-top:1px solid #e8dfcb;padding:8px 0 0;margin-top:12px}.invr div{display:flex;gap:10px;padding:5px 0}.invr div b{flex:1}
 .inv details{margin-top:10px;background:#f7f2e7!important;color:#2f2f25;border:1px solid #ddd2bb;border-radius:12px;padding:8px 12px}.inv details summary{cursor:pointer;font-weight:700;color:#2f2f25;min-height:28px}.inv details ul{margin:8px 0 4px;padding-left:20px}.inv details li{margin:6px 0}
 .invbar{max-width:1080px;margin:12px auto 0;width:calc(100% - 28px);box-sizing:border-box}.invbar .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.invbar .row>div{flex:1 1 230px}.invbar button{min-height:48px;padding:10px 20px;border-radius:999px;font-weight:700;font-size:16px;border:0}
@@ -5009,8 +5010,8 @@ let INV=null,INV_WHO=null,INV_CODE="",INV_NOW=false;
   const s=JSON.parse(localStorage.getItem("tf_friend")||"null");if(s&&s.c&&Date.now()-s.t<30*864e5)INV_CODE=String(s.c);else if(s)localStorage.removeItem("tf_friend")}catch(e){}})();
 function invForget(){INV_CODE="";try{localStorage.removeItem("tf_friend")}catch(e){}}
 function invDate(t){return new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}
-function invLink(){return"https://threadedfields.com/?friend="+INV.code}
-function invText(){return"I'm using Threaded Fields to turn my photos into cross stitch patterns and mark off my stitches as I go 🧵 Join with my link and you get a free week of Plus. I get free Plus too when friends join 💛"}
+function invLink(){return"https://threadedfields.com/gift?friend="+INV.code}
+function invText(){return isOwner()?"I've made my own website for cross stitchers! 🧵 Threaded Fields turns your photos into cross stitch patterns, and you can mark off your stitches as you go. Join with my link and you get a free week of Plus to try everything, no card needed 💛":"I'm using Threaded Fields to turn my photos into cross stitch patterns and mark off my stitches as I go 🧵 Join with my link and you get a free week of Plus. I get "+(INV&&INV.life?"a free pattern":"free Plus")+" too when friends join 💛"}
 function invName(){return INV_WHO&&INV_WHO.name?AE(INV_WHO.name):"A friend"}
 // The friend's side: a note on the home page and on the sign-up form
 function invGiftBar(){const h=$("home");if(!INV_WHO||!INV_CODE||ME||!h||$("invbar"))return;const n=h.querySelector(".hnav");if(n)n.insertAdjacentHTML("afterend",`<div class="inv invbar" id="invbar"><div class="row"><div><h3>🎁 ${invName()} has sent you a gift</h3><p>Create a free account and get <b>1 week of Plus</b>. No card needed, and nothing to cancel.</p></div><button type="button" class="pri" data-invgo="1">Get my free week</button></div></div>`)}
@@ -5020,12 +5021,12 @@ function invCard(){const d=INV;if(!d)return"";const n=d.counted%3,full=d.year>=1
   return`<div class="acard inv" id="invcard"><h3>💛 Invite a friend${d.life?"":", get free Plus"}</h3><p>When 3 friends join and start a pattern, you get <b>${what}</b>. They each get <b>1 week of Plus</b> to try.</p>
    <div class="invl"><div id="invurl">${AE(invLink().replace("https://",""))}</div><button type="button" data-invcopy="link">Copy</button></div>
    <button type="button" class="pri big" style="margin-top:0" data-invshare="1">📤 Share my link</button>
-   <p style="font-size:15.5px">Share it with friends, on your Facebook, Instagram or TikTok, or in stitching groups that allow links.</p>
+   <p style="font-size:15.5px">Share it with friends, on your Facebook, Instagram or TikTok, or in stitching groups that allow links.</p><p class="invfb" id="invfb" role="status">Posting on Facebook? It leaves the words out. We copy your message when you tap Share, so you can paste it in.</p>
    ${full?`<p><b>You've earned all 12 for this year. Thank you!</b> 💛</p>`:`<p style="margin-top:12px"><b>${n} of 3 friends</b> · ${3-n} more for your ${d.counted>=3?"next ":""}${d.life?"free pattern":"free month"}</p><div class="dots">${[0,1,2].map(i=>`<i class="${i<n?"on":""}">${i<n?"✓ Joined":i===n?(3-n)+" to go":""}</i>`).join("")}</div>`}
    ${wait>0?`<p class="mu" style="font-size:14.5px">${wait} more ${wait===1?"friend has":"friends have"} joined but ${wait===1?"hasn't":"haven't"} started a pattern yet.</p>`:""}
    <div class="invr"><div><b>A friend buys Plus</b><span>+1 more ${d.life?"pattern":"month"}</span></div><div><b>${d.life?"Free patterns":"Free months"} earned</b><span>${d.months}</span></div>${d.life&&d.picks?`<div><b>Ready to use</b><span>${d.picks} in the Pattern Shop</span></div>`:""}${!d.life&&d.saved_days>0?`<div><b>Saved for you</b><span>${d.saved_days} ${d.saved_days===1?"day":"days"}</span></div>`:""}</div>
    ${!d.life&&d.saved_days>0?`<p class="mu" style="font-size:14.5px">Your saved days start by themselves when your paid plan or trial ends.</p>`:""}
-   <details><summary>A message ready to post</summary><p id="invmsg" style="font-size:15.5px">${AE(invText())}</p><button type="button" data-invcopy="msg">📋 Copy the message and link</button><p class="mu" style="font-size:14px">Change it to sound like you. Please keep the part that says you get something too, so people know.</p></details>
+   <details><summary>A message ready to post</summary><p id="invmsg" style="font-size:15.5px">${AE(invText())}</p><button type="button" data-invcopy="msg">📋 Copy the message and link</button><p class="mu" style="font-size:14px">Change it to sound like you. ${isOwner()?"":"Please keep the part that says you get something too, so people know."}</p></details>
    <details><summary>How it works</summary><ul>
     <li>A friend counts once they've confirmed their email and started a pattern saved to their account.</li><li>The gift is for new members. They need to join within 30 days of opening your link, on the same device.</li>
     <li>If a friend pays for Plus, you get 1 more ${d.life?"pattern":"month"}. It's added a few days after their first payment. Free trials don't count.</li>
@@ -5052,7 +5053,9 @@ async function invCopy(t,b,was){let ok=true;try{await navigator.clipboard.writeT
 document.addEventListener("click",async e=>{if(!e.target.closest)return;const b=e.target.closest("[data-invgo],[data-invcopy],[data-invshare],[data-invok],[data-invmore],[data-invopen]");if(!b)return;const d=b.dataset;
   if(d.invgo){authShow("signup");return}
   if(d.invcopy){if(d.invcopy==="msg")invCopy(invText()+" "+invLink(),b,"📋 Copy the message and link");else invCopy(invLink(),b,"Copy");return}
-  if(d.invshare){if(navigator.share){try{await navigator.share({title:"Threaded Fields",text:invText(),url:invLink()})}catch(x){if(x&&x.name!=="AbortError")invCopy(invText()+" "+invLink(),b,"📤 Share my link")}}else invCopy(invText()+" "+invLink(),b,"📤 Share my link");return}
+  if(d.invshare){const t=invText()+" "+invLink(),was="📤 Share my link";if(!navigator.share){invCopy(t,b,was);return}
+    let cp=null;try{cp=navigator.clipboard.writeText(t).then(()=>true,()=>false)}catch(x){}
+    try{const s=navigator.share({title:"Threaded Fields",text:invText(),url:invLink()});if(cp)cp.then(ok=>{const n=$("invfb");if(n&&ok){n.innerHTML="✓ <b>Your message is copied.</b> Facebook leaves the words out, so press and hold in your post, then tap Paste.";n.classList.add("on")}});await s}catch(x){if(x&&x.name!=="AbortError")invCopy(t,b,was)}return}
   const o=$("invbg");if(o)o.remove();const q=$("plusp");if(d.invopen&&q)q.classList.remove("on");
   if(d.invmore||d.invopen){if(!ME){authShow("signup");return}accOpen();const c=$("invcard");if(c)c.scrollIntoView({block:"start"})}});
 // The Plus screen: another way to get it, and what happens to a gift that's still running
