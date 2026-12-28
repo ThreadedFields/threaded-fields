@@ -1,0 +1,51 @@
+# Threaded Fields: the list of pages for Google (28 Dec 2026)
+# Every hour this writes sitemap.xml (the home page, the pattern list and every pattern's own page) and robots.txt, which tells search engines where the list is.
+# New patterns are added and removed ones are taken out by themselves.
+name: Google list
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/google-list.yml"
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: google-list
+  cancel-in-progress: false
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write the list
+        run: |
+          cat > /tmp/list.py <<'TFEOF'
+          import os, re
+          SITE = "https://threadedfields.com"
+          if not os.path.exists("p/index.html"): raise SystemExit("The pattern pages are missing, so nothing was changed.")
+          names = sorted(n for n in os.listdir("p") if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", n) and os.path.isfile(f"p/{n}/index.html"))
+          urls = [SITE + "/", SITE + "/p/"] + [f"{SITE}/p/{n}/" for n in names]
+          xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{u}</loc></url>\n" for u in urls) + "</urlset>\n"
+          robots = f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n"
+          for f, t in (("sitemap.xml", xml), ("robots.txt", robots)):
+              if not os.path.exists(f) or open(f, encoding="utf-8").read() != t: open(f, "w", encoding="utf-8").write(t); print("Updated", f)
+          print(len(urls), "pages in the list")
+          TFEOF
+          python3 /tmp/list.py
+      - name: Save it to the website
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "Threaded Fields Google list"
+          git config user.email "list@threadedfields.com"
+          git add sitemap.xml robots.txt
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git commit -m "Google list: update"
+          for t in 1 2 3 4 5; do git pull --rebase && git push && break; sleep 8; done
+          git fetch origin main && git diff --quiet HEAD origin/main
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
