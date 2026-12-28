@@ -247,6 +247,7 @@ body.fs #gbar{display:none}
 .admt small{display:block;color:#6f6e5d;font-size:13px}
 .admf{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;margin:6px 0;font-size:15px}
 .admf span{overflow-wrap:anywhere}
+.srow{padding:10px 0;border-top:1px solid #e8dfcb}.srow:first-of-type{border-top:0}.srow .row{align-items:baseline;gap:8px}.srow .row b:first-child{flex:1;font-size:17px}.srow .win{background:#55603f;color:#fbf7ee;border-radius:999px;padding:2px 10px;font-size:14px;font-weight:700;white-space:nowrap}.srow .admfb{height:10px;margin:6px 0 4px}.srow small{color:#6f6e5d;font-size:14.5px}
 .admfb{background:#ece4d3;border-radius:6px;height:14px;overflow:hidden}
 .admfb i{display:block;height:100%;background:#55603f;border-radius:0 4px 4px 0}
 .admf b{min-width:2.5em;text-align:right;font-variant-numeric:tabular-nums}
@@ -1408,7 +1409,7 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="af")return;e.prev
   if(pw!=null&&v!=="login"&&pw.length<8){authErr("Your password needs at least 8 characters.");return}
   authBusy(true);try{
     if(v==="login"){const r=await SB.auth.signInWithPassword({email:em.trim(),password:pw});if(r.error)throw r.error;authErr("");/* reload happens on sign-in */}
-    else if(v==="signup"){if(!$("aag").checked){authBusy(false);authErr("Please tick the box to confirm your age and agree to the terms.");return}const nm=($("an").value||"").trim();const r=await SB.auth.signUp({email:em.trim(),password:pw,options:{data:{full_name:nm},emailRedirectTo:HERE()}});
+    else if(v==="signup"){if(!$("aag").checked){authBusy(false);authErr("Please tick the box to confirm your age and agree to the terms.");return}const nm=($("an").value||"").trim();const r=await SB.auth.signUp({email:em.trim(),password:pw,options:{data:{full_name:nm,tf_from:TF_FROM.at},emailRedirectTo:HERE()}});
       if(r.error)throw r.error;
       if(r.data&&r.data.user&&Array.isArray(r.data.user.identities)&&!r.data.user.identities.length)throw new Error("already registered");
       if(!r.data.session)authShow("check","We've sent a link to "+em.trim()+". Tap it to confirm your email, then log in.")}
@@ -1566,7 +1567,7 @@ function tfWatermark(d){try{const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d
 
 /* ---------- Legal pages and contact form ---------- */
 // Fill these in. Anything left blank shows as "[to be added]".
-const TF_BIZ={trader:"Nicola Cadle",email:"threadedfields.help@gmail.com",address:"Threaded Fields, Lytchett House, 13 Freeland Park, Wareham Road, Poole, Dorset BH16 6FA, United Kingdom",updated:"26 December 2026"};
+const TF_BIZ={trader:"Nicola Cadle",email:"threadedfields.help@gmail.com",address:"Threaded Fields, Lytchett House, 13 Freeland Park, Wareham Road, Poole, Dorset BH16 6FA, United Kingdom",updated:"28 December 2026"};
 const LG=k=>TF_BIZ[k]?AE(TF_BIZ[k]):'<span class="tbd">['+({trader:"Owner's full name",email:"Business email",address:"Postal address"})[k]+" to be added]</span>";
 const LEGAL={
 terms:["Terms of use",()=>`
@@ -1629,7 +1630,8 @@ privacy:["Privacy policy",()=>`
 <li><b>Resend</b> sends our emails (log-in links, the free pattern email and reminders). It sees your email address and what the email says. Some of its processing happens in the United States, protected by approved safeguards.</li>
 <li><b>GitHub Pages</b> hosts the website. Like any website host, it briefly sees your device's internet address when you visit.</li>
 <li><b>Cloudflare Web Analytics</b> counts how many people visit the website and which pages they look at, so we can see how it is used. It uses no cookies, does not track you across websites, and does not identify individual visitors.</li>
-<li><b>Simple counts of our own</b>: we also count, without any name, email address or identifier, when someone visits, tries the app without an account, opens the sign-up or Plus screens, and whether they came from another website (such as Facebook) and are on a phone or a computer. This only tells us how many people do each thing. It is stored with Supabase in London.</li>
+<li><b>Simple counts of our own</b>: we also count, without any name, email address or identifier, when someone visits, tries the app without an account, opens the sign-up or Plus screens, and whether they came from another website (such as Facebook) and are on a phone or a computer. We also count the words typed into the Pattern Shop search box, without any name, so we know which patterns to make next. This only tells us how many people do each thing. It is stored with Supabase in London.</li>
+<li><b>How you found us</b>: if you create an account, we save which place brought you to Threaded Fields on that visit (for example Pinterest, Google, or a link in an email) with your account, so we know which of our posts and pages are useful (<i>legitimate interests</i>). We don't follow you on other websites. You can ask us to remove it.</li>
 <li><b>Google Fonts, jsDelivr and cdnjs</b> deliver the fonts and some code the website uses, and also see your internet address when they do.</li></ul>
 <h3>How long we keep it</h3>
 <p>We keep your account and patterns until you delete your account. Deleting your account (Account page, Delete my account) removes them for good. Contact messages are kept for up to 2 years. If you join the email list without an account, we keep your email address until you stop the emails; sign-ups that are never confirmed are removed after 30 days. Payment records are kept by Stripe and Link for as long as the law requires.</p>
@@ -1659,7 +1661,7 @@ cookies:["Cookies",()=>`
 <ul><li><b>Your login</b>, so you stay signed in on your own devices.</li>
 <li><b>Your patterns and stitching progress</b>, saved on your device as well as in your account, so the app works smoothly and keeps your work if your connection drops.</li><li><b>Project diary</b>: the notes, dates and progress photos you add to a pattern are kept on your device and, if you have an account, with your account. Photos are made smaller and kept in a private folder that only you can open. We never share them or give them a public link. They only leave your account if you use Share my progress. Deleting a diary entry, the pattern or your account deletes its photos.</li><li><b>Patterns you bring in</b> (Stitch a pattern you already have): the chart file you add (a photo, screenshot or PDF) is kept exactly as it is, on your device and, if you have an account, in a private folder in your account that only you can open. We never share it, never show it in our picture library or anywhere else, and never give it a public link. Deleting the pattern deletes the file. Printing and PDF are switched off for these patterns, because the chart belongs to its designer.</li>
 <li><b>Your settings</b>, such as day or night screen and stitching options.</li></ul>
-<p>We also count visits with <b>Cloudflare Web Analytics</b>, which uses no cookies and does not identify you, and keep our own simple counts (for example, how many people try the app), which use no cookies and store nothing on your device.</p>
+<p>We also count visits with <b>Cloudflare Web Analytics</b>, which uses no cookies and does not identify you, and keep our own simple counts (for example, how many people try the app), which use no cookies. To know which of our posts and links bring people here, the website remembers which place you came from until you close the tab, and nothing more.</p>
 <p>These are kept using your browser's local storage, not shared with anyone, and cleared from that device when you log out.</p>
 <p>When you pay for Plus, Stripe's checkout page may use its own cookies to keep the payment secure. These are covered by Stripe's and Link's own policies.</p>`],
 contact:["Contact us",()=>`
@@ -1706,7 +1708,7 @@ async function cloudInit(){
   if(recovering)return;
   if(!ses){cloudOK=false;cst();if(guestOn())guestStart();else{homeShow();tfEvent("visit")}return}
   if(ses.user.id!==TF_UID){location.reload();return}
-  ME=ses.user;accBtn();loadProfile().then(afterPaid);guestMoved();tfEvent("visit");if(location.hash==="#dashboard"&&isOwner())admOpen();
+  ME=ses.user;accBtn();loadProfile().then(afterPaid);guestMoved();tfEvent("visit");tfFromSave();if(location.hash==="#dashboard"&&isOwner())admOpen();
   try{await cloudSync()}catch(e){cloudOK=false;tfCErr(e);cst()}}
 
 
@@ -1739,12 +1741,38 @@ guestHome();
 /* ---------- Anonymous counts and the owner dashboard ---------- */
 const TF_OWNER="cadlenic@gmail.com",TF_TESTS=["cadlenic@gmail.com","cadlenicother@gmail.com","test1@example.com"];
 function isOwner(){return !!ME&&String(ME.email||"").toLowerCase()===TF_OWNER}
+// Where this visit started: a tracked link (?src=tiktok), another website, or "direct". Kept only until the tab is closed.
+const TF_FROM=(()=>{let had="";try{had=sessionStorage.getItem("tf_from")||""}catch(e){}let v="",h="";
+  try{const u=new URL(location.href);v=(u.searchParams.get("src")||u.searchParams.get("utm_source")||"").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,30);
+    if(!v&&!had)v=sessionStorage.getItem("tf_src")||""}catch(e){}
+  try{const r=document.referrer?new URL(document.referrer).hostname:"";if(r&&!/threadedfields|stripe\.com|link\.com|supabase/.test(r))h=r.replace(/^www\./,"").slice(0,100)}catch(e){}
+  const at=v?v+" link":had&&had!=="direct"?had:h||"direct";try{sessionStorage.setItem("tf_from",at)}catch(e){}return{at,had:!!had}})();
+// A new member's account remembers which place brought them. At sign-up it goes in with the form; people who buy a pattern first get it when they come back from the checkout.
+function tfFromSave(){try{if(!SB||!ME||!TF_FROM.had||(ME.user_metadata||{}).tf_from||TF_TESTS.includes(String(ME.email||"").toLowerCase()))return;
+  if(!(Date.now()-new Date(ME.created_at)<2*864e5))return;SB.auth.updateUser({data:{tf_from:TF_FROM.at}}).then(()=>{},()=>{})}catch(e){}}
 // Counts only: what happened, where the visitor came from and phone or computer. No names, emails or ids.
-function tfEvent(kind,item){try{if(!SB)return;if(ME&&TF_TESTS.includes(String(ME.email||"").toLowerCase()))return;
-  let ref="";try{const h=document.referrer?new URL(document.referrer).hostname:"";if(h&&!/threadedfields|stripe\.com|link\.com|supabase/.test(h))ref=h.replace(/^www\./,"").slice(0,100)}catch(e){}
+function tfEvent(kind,item,note){try{if(!SB)return;if(ME&&TF_TESTS.includes(String(ME.email||"").toLowerCase()))return;
+  const ref=TF_FROM.at==="direct"?"":TF_FROM.at;
   const mobile=!!(window.matchMedia&&matchMedia("(pointer:coarse)").matches);
-  const row={kind,ref:kind==="visit"?ref:null,mobile,logged_in:!!ME};if(item)row.item=String(item).slice(0,80);SB.from("events").insert(row).then(()=>{},()=>{})}catch(e){}}
+  const row={kind,ref:kind==="visit"?ref:note||null,mobile,logged_in:!!ME};if(item)row.item=String(item).slice(0,80);SB.from("events").insert(row).then(()=>{},()=>{})}catch(e){}}
 let admDays=30;
+/* ---------- What's bringing people in: visits, members, Plus and sales for each place (28 Dec 2026) ---------- */
+const SRC_NAME={direct:"Direct or hidden",tiktok:"TikTok",instagram:"Instagram",facebook:"Facebook",pinterest:"Pinterest",youtube:"YouTube",etsy:"Etsy",google:"Google",email:"Email","other search":"Other search engines",friend:"Friends"};
+function srcName(k){return SRC_NAME[k]||String(k||"")}
+function srcHtml(d){const L=(d&&d.places)||[],n=(v,w,ws)=>v?admNum(v)+" "+(v===1?w:ws||w+"s"):"",gbp=v=>"£"+(v/100).toFixed(2),max=Math.max(1,...L.map(x=>x.visits+x.pages));
+  const real=L.filter(x=>x.place!=="direct"&&(x.money||x.plus||x.joined)),b=real[0],old=d&&d.unknown;
+  const best=b?`<p style="margin:0 0 8px">Best so far: <b>${AE(srcName(b.place))}</b>, with ${[n(b.joined,"new member"),n(b.plus,"Plus member"),b.sales?n(b.sales,"sale")+" ("+gbp(b.money)+")":""].filter(Boolean).join(", ")}.</p>`:`<p class="mu" style="margin:0 0 8px">The first new member or sale from each place will show here.</p>`;
+  return`<div class="acard" id="admsrc"><b>🚀 What's bringing people in</b><p class="mu" style="margin:2px 0 8px">Last ${admDays} days</p>
+   ${L.length?best+L.map(x=>{const v=x.visits+x.pages;return`<div class="srow"><div class="row"><b>${AE(srcName(x.place))}</b>${x.joined?`<span class="win">${admNum(x.joined)} joined</span>`:""}${x.sales?`<span class="win">${gbp(x.money)}</span>`:""}</div><div class="admfb"><i style="width:${v?Math.max(2,Math.round(v/max*100)):0}%"></i></div><small>${[n(x.visits,"visit"),n(x.pages,"pattern page")+(x.pages?" opened":""),x.plus?admNum(x.plus)+" on Plus":"",n(x.sales,"pattern sale")].filter(Boolean).join(" · ")}</small></div>`}).join(""):`<p class="mu">Nothing counted yet.</p>`}
+   ${d&&d.top&&d.top.length?`<details style="margin-top:8px;background:#f7f2e7;color:#34362a;border-color:#ddd2bb"><summary style="color:#34362a"><b>Most opened pattern pages</b></summary>${d.top.map(x=>`<div class="admf" style="grid-template-columns:1fr auto"><span>${AE(x.title)}</span><b>${admNum(x.n)}</b></div>`).join("")}</details>`:""}
+   <details style="margin-top:8px;background:#f7f2e7;color:#34362a;border-color:#ddd2bb"><summary style="color:#34362a"><b>🔍 What people search for in the Shop</b></summary>${d&&d.searches&&d.searches.length?d.searches.map(x=>`<div class="admf" style="grid-template-columns:1fr auto"><span>${AE(x.q)}${x.none?' <small style="color:#a0522d">· nothing found</small>':""}</span><b>${admNum(x.n)}</b></div>`).join("")+'<p class="mu" style="font-size:14px;margin:6px 0 0">“Nothing found” ones are ideas for new patterns.</p>':`<p class="mu" style="margin:6px 0 0">No searches yet.</p>`}</details>
+   <p class="mu" style="font-size:14px;margin:8px 0 0">"Direct or hidden" is people who typed the address, or came from an app that hides it. Using your tracked links (further down) in every post makes this number smaller.${old&&old.joined?` ${admNum(old.joined)} ${old.joined===1?"member":"members"} joined before this was switched on (28 December), or came another way, so their place isn't known.`:""}${old&&old.sales?` ${n(old.sales,"sale")} (${gbp(old.money)}) ${old.sales===1?"has":"have"} no place either.`:""}</p></div>`}
+function srcDraw(p){const at=[...p.querySelectorAll(".acard")].find(c=>/^From visit to member/.test((c.querySelector("b")||{}).textContent||""));if(!at)return;
+  SB.rpc("admin_sources",{days:admDays}).then(x=>{const o=$("admsrc");if(o)o.remove();if(!at.isConnected)return;
+    if(!x||x.error||!x.data){at.insertAdjacentHTML("beforebegin",`<div class="acard" id="admsrc"><b>🚀 What's bringing people in</b><p class="mu" style="margin:6px 0 0">${x&&x.error&&/admin_sources|schema cache/i.test(x.error.message||"")?"Run the “Member sources” setup in Supabase to see this.":"Couldn't load this part. Tap Refresh to try again."}</p></div>`);return}
+    at.insertAdjacentHTML("beforebegin",srcHtml(x.data));
+    // the old list only had visits, so just its phone or computer line stays
+    const c=$("admref");if(c){c.querySelector("b").textContent="Phone or computer";[...c.children].slice(1,-1).forEach(e=>e.remove())}},()=>{})}
 const ADM_PRICE={weekly:2.49*52/12,monthly:4.99,yearly:34.99/12};
 function admNum(n){return Number(n||0).toLocaleString("en-GB")}
 function admPct(a,b){return b?Math.round(a/b*100)+"%":"–"}
@@ -1754,7 +1782,7 @@ async function admOpen(){if(!isOwner())return;let p=$("admp");if(!p){p=document.
   let r,lb;try{[r,lb]=await Promise.all([SB.rpc("admin_stats",{days:admDays}),SB.rpc("admin_lib",{days:admDays}).then(x=>x,e=>({error:e}))])}catch(e){r={error:e}}
   admLibData=lb&&!lb.error&&lb.data?lb.data:null;admLibErr=!!(lb&&(lb.error||!lb.data));
   if(r.error||!r.data){p.innerHTML=admHead()+`<div class="acard"><b>Couldn't load the dashboard.</b><p class="mu" style="margin:6px 0 0">${/admin_stats|function|schema cache/i.test((r.error&&r.error.message)||"")?"The dashboard setup hasn't been run in Supabase yet.":"Check your internet connection and tap Refresh."}</p></div></div>`;return}
-  admDraw(p,r.data);admLibDraw(p)}
+  admDraw(p,r.data);admLibDraw(p);try{srcDraw(p)}catch(e){}}
 function admHead(){return`<div class="ab admb"><div class="row"><h2 style="flex:1;margin:0">📊 Your dashboard</h2><button id="admx" type="button">Close ✕</button></div>
   <div class="admseg" role="group" aria-label="Time range">${[7,30,90].map(d=>`<button type="button" data-admd="${d}" class="${d===admDays?"on":""}" aria-pressed="${d===admDays}">${d} days</button>`).join("")}<button type="button" id="admr">↻ Refresh</button></div>`}
 function admTile(label,val,sub){return`<div class="admt"><div class="mu">${label}</div><b>${val}</b>${sub?`<small>${sub}</small>`:""}</div>`}
@@ -1777,7 +1805,7 @@ function admDraw(p,d){const pl=d.plus||{},paying=(pl.weekly||0)+(pl.monthly||0)+
   <div class="acard"><b>✦ Plus members now</b>
    <div class="admg admg3">${admTile("Weekly",admNum(pl.weekly))}${admTile("Monthly",admNum(pl.monthly))}${admTile("Yearly",admNum(pl.yearly))}${admTile("On free trial",admNum(pl.trialing))}${admTile("Lifetime",admNum(pl.lifetime))}${admTile("Opened the Plus screen",admNum(d.plus_opens),"last "+admDays+" days")}</div>
    <p style="margin:10px 0 0"><b>About £${est.toFixed(2)} a month</b> from ${paying} paying ${paying===1?"member":"members"}.</p><p class="mu" style="margin:2px 0 0;font-size:14px">An estimate from plan prices, before Stripe and Link fees. Trials and lifetime aren't included. Stripe has the exact figures.</p></div>
-  <div class="acard"><b>Where visitors came from</b><p class="mu" style="margin:2px 0 6px">"Direct" includes TikTok and Instagram apps, which hide where people came from.</p>
+  <div class="acard" id="admref"><b>Where visitors came from</b><p class="mu" style="margin:2px 0 6px">"Direct" includes TikTok and Instagram apps, which hide where people came from.</p>
    ${refs.length?refs.map(x=>`<div class="admf"><span>${AE(x.ref)}</span><div class="admfb"><i style="width:${Math.max(2,Math.round(x.n/refTot*100))}%"></i></div><b>${admNum(x.n)}</b></div>`).join(""):`<p class="mu">No visits counted yet.</p>`}
    <p class="mu" style="margin:8px 0 0">📱 Phone or tablet ${admPct(d.mobile,(d.mobile||0)+(d.desktop||0))} · 💻 Computer ${admPct(d.desktop,(d.mobile||0)+(d.desktop||0))}</p></div>
   <div class="admg">${admTile("All members",admNum(d.accounts),"test accounts left out")}${admTile("Patterns saved online",admNum(d.patterns_total),admNum(d.patterns_new)+" new in "+admDays+" days")}${admTile("Members' app opens",admNum(d.app_opens),"last "+admDays+" days")}${admTile("Unread messages",admNum(d.messages_open),d.messages_open?"read them in Supabase":"all caught up")}</div>
@@ -4098,6 +4126,10 @@ const _shDraw=galDraw;galDraw=function(){const all=GAL.rows,f=GAL.f;let swapped=
   try{const p=$("galp");if(!p||!all)return;const at=p.querySelector(".galb > p.mu");if(!at||p.querySelector("#galq"))return;
     at.insertAdjacentHTML("afterend",`<div class="galsr"><input type="search" id="galq" placeholder="🔍 Search, e.g. kingfisher, Persian cat, robin" value="${galEsc(GAL_Q)}" autocomplete="off" enterkeyhint="search" aria-label="Search the Pattern Shop">${GAL_Q?'<button type="button" id="galqx" aria-label="Clear search">✕</button>':""}</div>${GAL_Q?`<p class="mu" style="margin:-4px 0 8px">${GAL.rows.filter(r=>galMatch(r,GAL_Q)&&(r.published!==false||isOwner())).length} pattern(s) found for “${galEsc(GAL_Q)}”</p>`:""}`);
     if(GAL_Q)p.querySelectorAll(".gheads").forEach(g=>g.style.display="none")}catch(e){}};
+// Count what people look for in the Shop, once they stop typing: the words and how many patterns were found, never who. Anything like an email address or phone number is left out.
+let galQL=0;const galQSeen=new Set();
+document.addEventListener("input",e=>{if(e.target.id!=="galq")return;clearTimeout(galQL);galQL=setTimeout(()=>{try{const q=GAL_Q.toLowerCase().replace(/\s+/g," ").trim().slice(0,40);if(q.length<3||/@|\d{5}/.test(q)||galQSeen.has(q))return;galQSeen.add(q);
+  const n=(GAL.rows||[]).filter(r=>r.published!==false&&galMatch(r,GAL_Q)).length;tfEvent("shop_search",q,"found "+n)}catch(x){}},2500)});
 let galQT=0;document.addEventListener("input",e=>{if(e.target.id!=="galq")return;clearTimeout(galQT);const v=e.target.value;galQT=setTimeout(()=>{GAL_Q=v.trim();const pos=v.length;galDraw();const q=$("galq");if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(x){}}},300)});
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#galqx")){GAL_Q="";galDraw()}});
 // Add to the Shop: search words
@@ -4129,11 +4161,6 @@ if(typeof galStitch==="function"){const _shSt=galStitch;galStitch=async function
 <script>
 /* ---------- Dashboard: visits hour by hour + tracked links (21 Dec 2026) ---------- */
 // A link like threadedfields.com/?src=tiktok is counted as "tiktok link" under Where visitors came from
-const TF_SRC=(()=>{try{const u=new URL(location.href),v=(u.searchParams.get("src")||u.searchParams.get("utm_source")||"").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,30);
-  if(v){try{sessionStorage.setItem("tf_src",v)}catch(e){}return v}return sessionStorage.getItem("tf_src")||""}catch(e){return""}})();
-if(typeof tfEvent==="function"){const _hrEv=tfEvent;tfEvent=function(kind,item){if(kind!=="visit"||!TF_SRC)return _hrEv.apply(this,arguments);
-  try{if(!SB)return;if(ME&&TF_TESTS.includes(String(ME.email||"").toLowerCase()))return;const mobile=!!(window.matchMedia&&matchMedia("(pointer:coarse)").matches);
-    SB.from("events").insert({kind:"visit",ref:TF_SRC+" link",mobile,logged_in:!!ME}).then(()=>{},()=>{})}catch(e){}}}
 const TF_LINKS=[["TikTok","tiktok"],["Instagram","instagram"],["Facebook","facebook"],["Pinterest","pinterest"],["Etsy","etsy"],["YouTube","youtube"],["Email","email"]];
 function admHoursHtml(d){const top=document.createElement("div");
   if(!d)return`<div class="acard" id="admhrs"><b>🕐 When people visit</b><p class="mu" style="margin:6px 0 0">Run the “Shop update” setup in Supabase to see this.</p></div>`;
@@ -4146,7 +4173,7 @@ function admHoursHtml(d){const top=document.createElement("div");
    <div class="hrbars" role="img" aria-label="Visits by hour">${H.map((h,i)=>`<div class="hrb" title="${lbl(i)}: ${h.v} visitors, ${h.m} members"><i style="height:${Math.round((h.v+h.m)/max*100)}%"></i><span>${i%6===0?String(i).padStart(2,"0")+":00":""}</span></div>`).join("")}</div>
    <p style="margin:12px 0 4px"><b>By day of the week</b></p>${W.map(x=>`<div class="admf"><span>${DN[x.d]}</span><div class="admfb"><i style="width:${Math.max(2,Math.round(x.n/wmax*100))}%"></i></div><b>${x.n}</b></div>`).join("")}
    <p class="mu" style="font-size:14px;margin:8px 0 0">Good times to post are just before the busiest hours.</p></div>`}
-function admLinksHtml(){return`<div class="acard" id="admlnk"><b>🔗 Your tracked links</b><p class="mu" style="margin:2px 0 8px">Use these links instead of plain threadedfields.com, one for each place you post. Visits then show under “Where visitors came from” as, for example, “tiktok link”, instead of “direct”.</p>
+function admLinksHtml(){return`<div class="acard" id="admlnk"><b>🔗 Your tracked links</b><p class="mu" style="margin:2px 0 8px">Use these links instead of plain threadedfields.com, one for each place you post. Visits, new members and sales then show under that place in “What's bringing people in”, instead of “Direct or hidden”.</p>
    ${TF_LINKS.map(([n,k])=>`<div class="lnkrow"><span><b>${n}</b><br><small>threadedfields.com/?src=${k}</small></span><button type="button" data-cplnk="https://threadedfields.com/?src=${k}">Copy</button></div>`).join("")}</div>`}
 document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-cplnk]");if(!b)return;try{await navigator.clipboard.writeText(b.dataset.cplnk);b.textContent="Copied ✓"}catch(x){prompt("Copy this link:",b.dataset.cplnk)}setTimeout(()=>{if(b.isConnected)b.textContent="Copy"},2000)});
 const _hrAdm=admDraw;admDraw=function(p,d){const r=_hrAdm.apply(this,arguments);try{const src=[...p.querySelectorAll(".acard")].find(c=>/Where visitors came from/.test((c.querySelector("b")||{}).textContent||""));
