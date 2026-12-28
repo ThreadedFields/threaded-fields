@@ -863,7 +863,7 @@ body.lap.ed.tfnb{padding-top:0}body.lap.ed.tfnb #edit{padding-top:26px}
   <p class="mu">Try it straight away, no account needed. Create a free account when you want to save your patterns online.</p>
   <div class="hcta"><button class="hbtn pri" type="button" data-guest="1">Try it free now</button><button class="hbtn" type="button" data-auth="signup">Create free account</button><button class="hbtn" type="button" data-auth="login">Log in</button></div>
 </div></div>
-<div class="hfoot" role="contentinfo"><span>Threaded Fields</span><div class="flinks"><a href="#contact" data-lg="contact">Contact us</a><a href="#terms" data-lg="terms">Terms</a><a href="#privacy" data-lg="privacy">Privacy</a><a href="#refunds" data-lg="refunds">Refunds and cancellations</a><a href="#cookies" data-lg="cookies">Cookies</a></div>Cross-stitch pattern maker · © <span style="font:inherit;color:inherit" id="hyr">2026</span></div>
+<div class="hfoot" role="contentinfo"><span>Threaded Fields</span><div class="flinks"><a href="/cross-stitch-pattern-maker">Free pattern maker</a><a href="/cross-stitch-pattern-pdf">Pattern PDFs</a><a href="/free-cross-stitch-patterns">Free patterns</a><a href="/p/">All patterns</a></div><div class="flinks"><a href="#contact" data-lg="contact">Contact us</a><a href="#terms" data-lg="terms">Terms</a><a href="#privacy" data-lg="privacy">Privacy</a><a href="#refunds" data-lg="refunds">Refunds and cancellations</a><a href="#cookies" data-lg="cookies">Cookies</a></div>Cross-stitch pattern maker · © <span style="font:inherit;color:inherit" id="hyr">2026</span></div>
 </div>
 <script>(function(){
 /* ---------- hero art ---------- */
@@ -1763,14 +1763,32 @@ function srcHtml(d){const L=(d&&d.places)||[],n=(v,w,ws)=>v?admNum(v)+" "+(v===1
   const real=L.filter(x=>x.place!=="direct"&&(x.money||x.plus||x.joined)),b=real[0],old=d&&d.unknown;
   const best=b?`<p style="margin:0 0 8px">Best so far: <b>${AE(srcName(b.place))}</b>, with ${[n(b.joined,"new member"),n(b.plus,"Plus member"),b.sales?n(b.sales,"sale")+" ("+gbp(b.money)+")":""].filter(Boolean).join(", ")}.</p>`:`<p class="mu" style="margin:0 0 8px">The first new member or sale from each place will show here.</p>`;
   return`<div class="acard" id="admsrc"><b>🚀 What's bringing people in</b><p class="mu" style="margin:2px 0 8px">Last ${admDays} days</p>
-   ${L.length?best+L.map(x=>{const v=x.visits+x.pages;return`<div class="srow"><div class="row"><b>${AE(srcName(x.place))}</b>${x.joined?`<span class="win">${admNum(x.joined)} joined</span>`:""}${x.sales?`<span class="win">${gbp(x.money)}</span>`:""}</div><div class="admfb"><i style="width:${v?Math.max(2,Math.round(v/max*100)):0}%"></i></div><small>${[n(x.visits,"visit"),n(x.pages,"pattern page")+(x.pages?" opened":""),x.plus?admNum(x.plus)+" on Plus":"",n(x.sales,"pattern sale")].filter(Boolean).join(" · ")}</small></div>`}).join(""):`<p class="mu">Nothing counted yet.</p>`}
-   ${d&&d.top&&d.top.length?`<details style="margin-top:8px;background:#f7f2e7;color:#34362a;border-color:#ddd2bb"><summary style="color:#34362a"><b>Most opened pattern pages</b></summary>${d.top.map(x=>`<div class="admf" style="grid-template-columns:1fr auto"><span>${AE(x.title)}</span><b>${admNum(x.n)}</b></div>`).join("")}</details>`:""}
+   ${L.length?best+L.map(x=>{const v=x.visits+x.pages;return`<div class="srow"><div class="row"><b>${AE(srcName(x.place))}</b>${x.joined?`<span class="win">${admNum(x.joined)} joined</span>`:""}${x.sales?`<span class="win">${gbp(x.money)}</span>`:""}</div><div class="admfb"><i style="width:${v?Math.max(2,Math.round(v/max*100)):0}%"></i></div><small>${[n(x.visits,"visit"),n(x.pages,"other page")+(x.pages?" opened":""),x.plus?admNum(x.plus)+" on Plus":"",n(x.sales,"pattern sale")].filter(Boolean).join(" · ")}</small></div>`}).join(""):`<p class="mu">Nothing counted yet.</p>`}
+   ${d&&d.top&&d.top.length?`<details style="margin-top:8px;background:#f7f2e7;color:#34362a;border-color:#ddd2bb"><summary style="color:#34362a"><b>Most opened pages</b></summary>${d.top.map(x=>`<div class="admf" style="grid-template-columns:1fr auto"><span>${AE(x.title)}</span><b>${admNum(x.n)}</b></div>`).join("")}</details>`:""}
    <details style="margin-top:8px;background:#f7f2e7;color:#34362a;border-color:#ddd2bb"><summary style="color:#34362a"><b>🔍 What people search for in the Shop</b></summary>${d&&d.searches&&d.searches.length?d.searches.map(x=>`<div class="admf" style="grid-template-columns:1fr auto"><span>${AE(x.q)}${x.none?' <small style="color:#a0522d">· nothing found</small>':""}</span><b>${admNum(x.n)}</b></div>`).join("")+'<p class="mu" style="font-size:14px;margin:6px 0 0">“Nothing found” ones are ideas for new patterns.</p>':`<p class="mu" style="margin:6px 0 0">No searches yet.</p>`}</details>
-   <p class="mu" style="font-size:14px;margin:8px 0 0">"Direct or hidden" is people who typed the address, or came from an app that hides it. Using your tracked links (further down) in every post makes this number smaller.${old&&old.joined?` ${admNum(old.joined)} ${old.joined===1?"member":"members"} joined before this was switched on (28 December), or came another way, so their place isn't known.`:""}${old&&old.sales?` ${n(old.sales,"sale")} (${gbp(old.money)}) ${old.sales===1?"has":"have"} no place either.`:""}</p></div>`}
+   <p class="mu" style="font-size:14px;margin:8px 0 0">"Direct or hidden" is people who typed the address, or came from an app that hides it. Using your tracked links (in the next section) in every post makes this number smaller.${old&&old.joined?` ${admNum(old.joined)} ${old.joined===1?"member":"members"} joined before this was switched on (28 December), or came another way, so their place isn't known.`:""}${old&&old.sales?` ${n(old.sales,"sale")} (${gbp(old.money)}) ${old.sales===1?"has":"have"} no place either.`:""}</p></div>`}
+/* ---------- What to make next: launch dates and when people search, from 5 years of Google Trends (28 Dec 2026) ---------- */
+const MK_LAUNCH=[["2027-01-02","Valentine's ❤️","Very small, so two or three is plenty"],["2027-01-09","Mother's Day 💐","UK is 7 March"],["2027-01-16","Baby 🍼","Searched for all year. Your best bet!"],["2027-01-16","Woodland animals 🦔",""],["2027-01-23","Easter 🐣","Easter is 28 March"],["2027-01-30","Cats 🐱",""],["2027-02-06","Weddings and birthdays 💍","Weddings are searched for all year"],["2027-02-13","Birds and farm animals 🐦",""],["2027-02-20","Dogs 🐶",""],["2027-03-06","Flowers 🌸",""],["2027-03-13","Mother's Day again, for America 💐","Nothing new to make, just post it"],["2027-04-24","Father's Day 👔","20 June"],["2027-05-08","Seaside and under the sea 🐚",""],["2027-06-12","Cottage and home 🏡",""],["2027-07-10","The first few Christmas ones 🎄","Searches start to climb"],["2027-07-31","Autumn 🍂","These pictures still need making"],["2027-08-07","Halloween 🎃","Busiest from August to October"],["2027-08-21","The full Christmas set 🎄","Busiest in November and December"]];
+const MK_BUSY=[["Baby","Weddings","Valentine's","Easter starting"],["Baby","Weddings","Easter","Valentine's"],["Baby","Weddings","Easter"],["Baby","Weddings"],["Baby","Weddings"],["Baby","Weddings","Christmas starting","Halloween starting"],["Baby","Weddings","Christmas climbing","Halloween climbing"],["Baby","Weddings","Halloween","Christmas climbing"],["Baby","Weddings","Halloween","Christmas"],["Baby","Weddings","Halloween","Christmas"],["Christmas","Baby","Weddings"],["Christmas","Baby","Weddings"]];
+const MK_M=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const MK_GT=[["What's popular now","date=today%2012-m&q=cross%20stitch%20pattern"],["Christmas and Halloween","date=today%205-y&q=christmas%20cross%20stitch,halloween%20cross%20stitch"],["Baby, weddings, Easter","date=today%205-y&q=baby%20cross%20stitch,wedding%20cross%20stitch,easter%20cross%20stitch"],["Animals and flowers","date=today%205-y&q=cat%20cross%20stitch,dog%20cross%20stitch,bird%20cross%20stitch,flower%20cross%20stitch"]];
+function mkHtml(d,now){now=now||new Date();const day=t=>Math.floor(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/864e5),td=day(now),at=x=>{const q=x[0].split("-");return new Date(+q[0],q[1]-1,+q[2])},nx=MK_LAUNCH.filter(x=>day(at(x))>=td).slice(0,4),m=now.getMonth();
+  const left=x=>{const n=day(at(x))-td;return n===0?"today":n===1?"tomorrow":n<21?"in "+n+" days":"in "+Math.round(n/7)+" weeks"},ds=x=>at(x).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+  const none=((d&&d.searches)||[]).filter(x=>x.none).slice(0,8);
+  const det=(k,t,h,o)=>`<details data-k="${k}"${o?" open":""}><summary><span>${t}</span></summary>${h}</details>`,row=x=>`<div class="srow"><div class="row"><b>${x[1]}</b><span class="win">${left(x)}</span></div><small>${ds(x)}${x[2]?" · "+x[2]:""}</small></div>`;
+  const months=[...Array(12)].map((_,q)=>(m+q)%12);
+  return`<div class="acard" id="admmk">
+   ${det("next","🧵 Coming up next",nx.length?nx.map(row).join(""):`<p class="mu">You've reached the end of this plan. Ask Claude for the next one.</p>`,1)}
+   ${det("now","🔎 What people are looking for",`<p style="margin:4px 0"><b>${MK_M[m]}:</b> ${MK_BUSY[m].join(" · ")}</p><p style="margin:4px 0"><b>${MK_M[(m+1)%12]}:</b> ${MK_BUSY[(m+1)%12].join(" · ")}</p>`)}
+   ${det("none","🛒 Searched in your Shop, not found",none.length?`<p style="margin:4px 0">${none.map(x=>AE(x.q)+(x.n>1?" ("+admNum(x.n)+")":"")).join(" · ")}</p>`:`<p class="mu" style="margin:4px 0">Nothing yet. When someone searches for a pattern you don't have, it shows here.</p>`)}
+   ${det("year","📅 The whole year",months.map(i=>{const L=MK_LAUNCH.filter(x=>at(x).getMonth()===i);return det("m"+i,MK_M[i]+(L.length?` <small class="mu">· ${L.length} ${L.length===1?"launch":"launches"}</small>`:""),`<p style="margin:2px 0 6px;font-size:15.5px">People look for: ${MK_BUSY[i].join(", ")}</p>${L.length?L.map(x=>`<p style="margin:4px 0;font-size:15.5px"><b>${ds(x)}</b> · ${x[1]}${x[2]?`<br><small class="mu">${x[2]}</small>`:""}</p>`).join(""):`<p class="mu" style="margin:4px 0;font-size:15px">Nothing planned.</p>`}`)}).join(""))}
+   ${det("tr","📈 Look at the trends yourself",`<p class="mu" style="margin:2px 0;font-size:14.5px">Each opens Google Trends with the words already typed in.</p>${MK_GT.map(x=>`<p style="margin:10px 0"><a href="https://trends.google.com/trends/explore?${x[1]}" target="_blank" rel="noopener">${x[0]}</a></p>`).join("")}<p style="margin:10px 0"><a href="https://trends.pinterest.com/" target="_blank" rel="noopener">Pinterest Trends</a> <small>(log in, then type cross stitch)</small></p>`)}
+   <p class="mu" style="font-size:14px;margin:12px 0 0">The busy months come from 5 years of Google searches around the world, checked on 28 December 2026. Launch dates match your iPhone Calendar.</p></div>`}
 function srcDraw(p){const at=[...p.querySelectorAll(".acard")].find(c=>/^From visit to member/.test((c.querySelector("b")||{}).textContent||""));if(!at)return;
+  const mkPut=(at,d)=>{const o=$("admmk"),was=o?[...o.querySelectorAll("details")].map(x=>[x.dataset.k,x.open]):[];if(o)o.remove();at.insertAdjacentHTML("beforebegin",mkHtml(d));const n=$("admmk");was.forEach(([k,v])=>{const x=n.querySelector(`[data-k="${k}"]`);if(x)x.open=v})};mkPut(at,null);
   SB.rpc("admin_sources",{days:admDays}).then(x=>{const o=$("admsrc");if(o)o.remove();if(!at.isConnected)return;
     if(!x||x.error||!x.data){at.insertAdjacentHTML("beforebegin",`<div class="acard" id="admsrc"><b>🚀 What's bringing people in</b><p class="mu" style="margin:6px 0 0">${x&&x.error&&/admin_sources|schema cache/i.test(x.error.message||"")?"Run the “Member sources” setup in Supabase to see this.":"Couldn't load this part. Tap Refresh to try again."}</p></div>`);return}
-    at.insertAdjacentHTML("beforebegin",srcHtml(x.data));
+    at.insertAdjacentHTML("beforebegin",srcHtml(x.data));mkPut(at,x.data);
     // the old list only had visits, so just its phone or computer line stays
     const c=$("admref");if(c){c.querySelector("b").textContent="Phone or computer";[...c.children].slice(1,-1).forEach(e=>e.remove())}},()=>{})}
 const ADM_PRICE={weekly:2.49*52/12,monthly:4.99,yearly:34.99/12};
@@ -4278,6 +4296,10 @@ async function galBuy(id){if(window.TF_ANDROID){msg("Buying patterns in the Andr
   catch(e){msg(String(e&&e.message||e));setTimeout(()=>{GAL_BUYING=false},300);return}
   setTimeout(()=>{GAL_BUYING=false},8000)}
 
+// Arriving from one of the help pages (?go=photo / ?go=own): straight to that part of the app, as a guest or logged in
+(function(){let g="";try{const u=new URL(location.href);g=u.searchParams.get("go")||"";if(!g)return;u.searchParams.delete("go");history.replaceState(null,"",u.pathname+u.search+u.hash)}catch(e){return}
+  const sel=g==="own"?"[data-impgo]":g==="photo"?"[data-photogo]":"";if(!sel)return;let n=0,mem=false;try{mem=Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k))}catch(e){}
+  const t=setInterval(()=>{n++;if(!(ME||(n>=5&&SB&&!mem)||n>40))return;clearInterval(t);const b=document.querySelector("#home "+sel);if(b)b.click()},200)})();
 // Arriving from a pattern page (?buy=), back from checkout (?bought= / ?shop=)
 (function(){let q;try{q=new URL(location.href).searchParams}catch(e){return}const buy=q.get("buy"),bought=q.get("bought"),shop=q.get("shop"),sid=q.get("sid");if(!buy&&!bought&&!shop)return;
   try{if(buy)sessionStorage.setItem("tf_buy",buy);if(bought)sessionStorage.setItem("tf_bought",bought);if(shop)sessionStorage.setItem("tf_shopgo",shop);if(sid)sessionStorage.setItem("tf_sid",sid)}catch(e){}
@@ -4961,5 +4983,74 @@ document.addEventListener("change",e=>{const t=e.target;if(!t)return;if(t.id==="
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("diaadd")){e.preventDefault();$("diaf").click()}});
 {const h=$("sdr")&&$("sdr").querySelector("[data-thshop]");if(h)h.insertAdjacentHTML("afterend",'<button type="button" data-dia="open" style="flex:1">📖 Project diary</button>')}
 const _diaPan=stPanel;stPanel=function(){const r=_diaPan.apply(this,arguments);try{if(pnl==="prog"&&!$("stpan").querySelector("[data-dia]"))$("stpan").insertAdjacentHTML("afterbegin",'<div class="row" style="margin:0 0 8px"><button type="button" data-dia="open" style="flex:1">📖 Diary and photos</button><button type="button" data-dia="share" style="flex:1">📤 Share my progress</button></div>')}catch(e){}return r};
+</script>
+<style>
+#admp .dg{border:1px solid #d3c7ab;border-radius:16px;margin:12px 0;background:#f1e9d8}
+#admp .dgh{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:12px 14px;border:0;background:none;color:#34362a;text-align:left;font:inherit;cursor:pointer}
+#admp .dgh b{display:block;font-size:19px;line-height:1.25}#admp .dgh small{display:block;font-size:14.5px;color:#6f6e5d;font-weight:400;line-height:1.35}#admp .dgh>span:first-child{flex:1;min-width:0}
+#admp .dgh::after,#admp .dc>.dh::after{content:"";flex:none;width:9px;height:9px;margin:0 5px 4px 6px;border-right:2.5px solid #6f6e5d;border-bottom:2.5px solid #6f6e5d;transform:rotate(45deg);transition:transform .15s}
+#admp .dgh[aria-expanded="true"]::after,#admp .dc.dopen>.dh::after{transform:rotate(-135deg);margin-bottom:-4px}
+#admp .dgb{padding:0 10px 10px}#admp .dg:not(.dopen)>.dgb{display:none}#admp .dgb>.acard,#admp .dgb>.admg{margin:0 0 10px}
+#admp .dc>.dh{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer;font-size:17px}#admp .dc>.dh.row{margin:0}
+#admp .dc>.dh .dt{flex:1;min-width:0}#admp .dc:not(.dopen)>*:not(.dh){display:none!important}
+#admp .dneed{flex:none;background:#a0522d;color:#fff;border-radius:999px;padding:2px 10px;font-size:14px;font-weight:700;white-space:nowrap}
+#admp .dgh:focus-visible,#admp .dh:focus-visible{outline:3px solid #a97f43;outline-offset:2px;border-radius:12px}
+#admp .dgb table th{overflow-wrap:normal;word-break:normal;font-size:13.5px;padding-left:3px;padding-right:3px}#admp .dgb .acard b{overflow-wrap:break-word}#admp .dgb .acard .row{flex-wrap:wrap}#admp .dgb .acard .srow .row,#admp .dc>.dh.row{flex-wrap:nowrap!important}#admp .dgb .acard .row>span:not(.dt):not(.memem){white-space:nowrap;min-width:0}
+#admp #admsales>.admf:not(details .admf){display:flex;flex-wrap:wrap;gap:4px 18px}#admp #admsales>.admf>span{white-space:nowrap}
+@media(prefers-reduced-motion:reduce){#admp .dgh::after,#admp .dc>.dh::after{transition:none}}
+#admp .dgtabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 2px}#admp .dgtabs button{min-height:52px;border:1.5px solid #55603f;border-radius:14px;background:#fbf8f1;color:#3f4830;font:inherit;font-weight:700;font-size:17px}#admp .dgtabs button[aria-pressed="true"]{background:#55603f;color:#fbf7ee}
+#admp .admb:not(.cal)>#admmk{display:none}#admp .admb.cal>*:not(.dgtabs):not(#admmk):not(:first-child){display:none!important}#admp #admmk{border:0;background:none;padding:0}
+#admp #admmk details{margin:10px 0 0;background:#fbf8f1;color:#34362a;border:1px solid #ddd2bb;border-radius:14px;padding:4px 14px}#admp #admmk summary{display:flex;align-items:center;gap:8px;min-height:48px;color:#34362a;font-size:17px;font-weight:700;list-style:none;cursor:pointer}#admp #admmk summary::-webkit-details-marker{display:none}#admp #admmk summary>span{flex:1}
+#admp #admmk summary::after{content:"";flex:none;width:9px;height:9px;margin:0 5px 4px 6px;border-right:2.5px solid #6f6e5d;border-bottom:2.5px solid #6f6e5d;transform:rotate(45deg)}#admp #admmk details[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}#admp #admmk details[open]{padding-bottom:12px}
+#admp #admmk details details{background:#f7f2e7;margin:8px 0 0;padding:0 12px}#admp #admmk details details summary{min-height:44px;font-size:16px}
+</style>
+<script>
+/* ---------- Dashboard in drop-downs (28 Dec 2026): groups, with each section a drop-down inside. What's open is remembered on this device. ---------- */
+let DG_TAB="dash";
+const DG=[["in","🚀 Bringing people in","Where they come from, when they visit, your links",["admsrc","admlnk","admhrs","admref"]],
+ ["num","📊 Visitors and sign-ups","Day by day, and how visitors start",["admday",/^From visit to member/,/^Visitors per day/,/^Sign-ups per day/,"admstart"]],
+ ["shop","🧵 Shop and patterns","Sales, free pattern, community",[/Pattern sales/,"admgal","admfree","admcom",/What members are stitching/,"admimp","admlib"]],
+ ["mem","👥 Members and Plus","Who's active, Plus, reviews, emails, messages",["admmem",/^✦ Plus members now/,"tiles","admrev","admem"]],
+ ["more","","",[/^More detail/]],["oth","📁 Everything else","",[]]];
+let DG_OPEN=(()=>{try{const x=JSON.parse(localStorage.getItem("tf_dashopen")||"[]");return new Set(Array.isArray(x)?x:[])}catch(e){return new Set()}})(),DG_OBS=null;
+function dgSave(){try{localStorage.setItem("tf_dashopen",JSON.stringify([...DG_OPEN]))}catch(e){}}
+function dgTitle(c){const h=c.querySelector(":scope > .dh");const b=(h||c.firstElementChild||c);const t=b.matches&&b.matches("b")?b:b.querySelector("b")||b;return(t.textContent||"").replace(/\s+/g," ").trim()}
+function dgPlace(c){const t=dgTitle(c),id=c.classList.contains("admg")?"tiles":c.id;for(let i=0;i<DG.length;i++){const k=DG[i][3].findIndex(x=>typeof x==="string"?x===id:id!=="tiles"&&x.test(t));if(k>=0)return[i,k]}return[DG.length-1,0]}
+function dgNeed(c){let n=0;if(c.classList.contains("admg"))c.querySelectorAll(".admt").forEach(t=>{if(/^Unread messages/.test(t.textContent.trim()))n+=parseInt((t.querySelector("b")||{}).textContent)||0});
+  else if(c.id==="admrev"||c.id==="admcom"){const m=c.textContent.match(/(\d+) waiting for you/);if(m)n=+m[1]}return n}
+function dgCard(c,need){if(!c.classList.contains("acard"))return;const key="c:"+(c.id||dgTitle(c).replace(/[^\w ]/g,"").trim());c.dataset.dk=key;
+  if(!c.querySelector(":scope > .dh")){[...c.childNodes].forEach(n=>{if(n.nodeType===3&&n.textContent.trim()){const s=document.createElement("span");n.replaceWith(s);s.append(n)}});
+    let h=c.firstElementChild;if(!h)return;if(h.tagName!=="B"&&!h.classList.contains("row")){h=document.createElement("b");h.textContent="More";c.prepend(h)}
+    if(h.tagName==="B"){const w=document.createElement("div");h.replaceWith(w);h.classList.add("dt");w.append(h);h=w}else{const b=h.querySelector("b");if(b)b.classList.add("dt")}
+    h.classList.add("dh");h.setAttribute("role","button");h.tabIndex=0;c.classList.add("dc")}
+  const h=c.querySelector(":scope > .dh"),o=DG_OPEN.has(key);c.classList.toggle("dopen",o);h.setAttribute("aria-expanded",o);dgBadge(h,need,null)}
+function dgBadge(h,n,before){let s=h.querySelector(":scope > .dneed");if(!n){if(s)s.remove();return}if(!s){s=document.createElement("span");s.className="dneed";h.append(s)}const t=n+" to check";if(s.textContent!==t)s.textContent=t}
+function dgRun(){const p=$("admp"),box=p&&p.querySelector(".admb");if(!box||!box.querySelector(".admg"))return;if(DG_OBS)DG_OBS.disconnect();try{
+  const first=box.querySelector(":scope > .admg"),top=first&&!first.previousElementSibling.classList.contains("dg")&&first.dataset.keep!=="0"?first:null;if(top)top.dataset.top="1";
+  const items=[...box.querySelectorAll(":scope > .acard,:scope > .admg,:scope > #admlib,:scope > .dg > .dgb > *")].filter(e=>!e.dataset.top&&e.id!=="admmk"),by=DG.map(()=>[]);
+  items.forEach((e,i)=>{const[a,b]=dgPlace(e);by[a].push([b,i,e])});
+  if(!box.querySelector(".dgtabs"))box.firstElementChild.insertAdjacentHTML("afterend",'<div class="dgtabs" role="group" aria-label="Dashboard or calendar"><button type="button" data-dgt="dash">📊 Dashboard</button><button type="button" data-dgt="cal">🗓 Calendar</button></div>');
+  box.classList.toggle("cal",DG_TAB==="cal");box.querySelectorAll("[data-dgt]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.dgt===DG_TAB));
+  const mk=$("admmk");if(mk&&mk!==box.lastElementChild)box.appendChild(mk);
+  let last=box.querySelector(":scope > [data-top]")||box.querySelector(":scope > .admseg");
+  if(!box.querySelector("#dgall")){last.insertAdjacentHTML("afterend",'<div class="row" style="justify-content:flex-end;margin-top:10px"><button type="button" id="dgall"></button></div>')}last=box.querySelector("#dgall").parentNode;
+  DG.forEach(([id,t,sub],i)=>{const L=by[i].sort((x,y)=>x[0]-y[0]||x[1]-y[1]).map(x=>x[2]);let g=box.querySelector(`:scope > .dg[data-g="${id}"]`);
+    if(!L.length){if(g)g.remove();return}const need=L.map(dgNeed);
+    if(!t){L.forEach((c,k)=>{dgCard(c,need[k]);if(last.nextElementSibling!==c)last.after(c);last=c});return}
+    if(!g){g=document.createElement("div");g.className="dg";g.dataset.g=id;g.innerHTML=`<button type="button" class="dgh" data-dg="${id}"><span><b>${t}</b>${sub?`<small>${sub}</small>`:""}</span></button><div class="dgb"></div>`}
+    if(last.nextElementSibling!==g)last.after(g);last=g;const bd=g.lastElementChild;L.forEach((c,k)=>{dgCard(c,need[k]);if(bd.children[k]!==c)bd.insertBefore(c,bd.children[k]||null)});
+    const o=DG_OPEN.has("g:"+id),h=g.firstElementChild;g.classList.toggle("dopen",o);h.setAttribute("aria-expanded",o);dgBadge(h,need.reduce((a,b)=>a+b,0))});
+  const all=box.querySelector("#dgall"),any=[...box.querySelectorAll(".dg,.dc")].some(e=>e.classList.contains("dopen")),lab=any?"Close all sections":"Open all sections";if(all.textContent!==lab)all.textContent=lab;
+  }catch(e){}finally{if(DG_OBS)DG_OBS.observe(p,{childList:true,subtree:true})}}
+document.addEventListener("click",e=>{const p=$("admp");if(!p||!e.target.closest||!p.contains(e.target))return;
+  const tb=e.target.closest("[data-dgt]");if(tb){DG_TAB=tb.dataset.dgt;dgRun();p.scrollTop=0;return}
+  const g=e.target.closest("[data-dg]"),a=e.target.closest("#dgall"),h=e.target.closest(".dh");let k="";
+  if(a){const any=[...p.querySelectorAll(".dg,.dc")].some(x=>x.classList.contains("dopen"));DG_OPEN.clear();if(!any){p.querySelectorAll(".dg").forEach(x=>DG_OPEN.add("g:"+x.dataset.g));p.querySelectorAll(".dc").forEach(x=>DG_OPEN.add(x.dataset.dk))}}
+  else if(g)k="g:"+g.dataset.dg;else if(h&&!e.target.closest("button,a,input,select,summary"))k=h.parentNode.dataset.dk;else return;
+  if(k){if(DG_OPEN.has(k))DG_OPEN.delete(k);else DG_OPEN.add(k)}dgSave();dgRun()});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("dh")){e.preventDefault();e.target.click()}});
+const _dgOpen=admOpen;admOpen=function(){const r=_dgOpen.apply(this,arguments);try{const p=$("admp");if(p&&!DG_OBS){DG_OBS=new MutationObserver(dgRun);DG_OBS.observe(p,{childList:true,subtree:true})}dgRun()}catch(e){}return r};
+// opened from the #dashboard link before the rest of the app had loaded: draw it again with every section
+{const p=$("admp");if(p&&p.classList.contains("on"))admOpen()}
 </script>
 </body></html>
