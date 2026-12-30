@@ -256,6 +256,9 @@ body.fs #gbar{display:none}
 .admch i{display:block;width:100%;min-height:2px;background:#55603f;border-radius:4px 4px 0 0}
 .admch.s i{background:#a97f43}
 .admch span:hover i{opacity:.75}
+.admax2{padding:4px 0 0 34px}.admax2+.admax{padding-left:34px}.admax2.wd,.admax2.wd+.admax{padding-left:50px}.admch,.hrbars{position:relative}.admax2 .admch{height:150px;border-bottom:0}.admax2 .hrbars{height:168px}
+.admgl{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none}.hrbars .admgl{bottom:18px}.admgl u{position:absolute;left:0;right:0;height:0;border-top:1px solid #cfc4a8;text-decoration:none}.admgl u:first-child{border-top-color:#a99d7f}.admgl em{position:absolute;right:100%;margin-right:7px;top:-9px;font:600 13px/18px inherit;font-family:inherit;font-style:normal;color:#5f5d4c;white-space:nowrap}
+.admax2 .admch span,.admax2 .hrb{z-index:1}.admax2 .admch span{position:relative}.hrb{cursor:pointer}
 .admax{font-size:13px;margin-top:4px}
 .admtb{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
 .admtb th,.admtb td{text-align:left;padding:7px 6px;border-bottom:1px solid #ece4d3;vertical-align:top}
@@ -1815,10 +1818,13 @@ async function admOpen(){if(!isOwner())return;let p=$("admp");if(!p){p=document.
 function admHead(){return`<div class="ab admb"><div class="row"><h2 style="flex:1;margin:0">📊 Your dashboard</h2><button id="admx" type="button">Close ✕</button></div>
   <div class="admseg" role="group" aria-label="Time range">${[7,30,90].map(d=>`<button type="button" data-admd="${d}" class="${d===admDays?"on":""}" aria-pressed="${d===admDays}">${d} days</button>`).join("")}<button type="button" id="admr">↻ Refresh</button></div>`}
 function admTile(label,val,sub){return`<div class="admt"><div class="mu">${label}</div><b>${val}</b>${sub?`<small>${sub}</small>`:""}</div>`}
-function admBars(rows,key,cls,label){const max=Math.max(1,...rows.map(x=>x[key]||0)),tot=rows.reduce((a,x)=>a+(x[key]||0),0);
+// Number lines for the dashboard graphs: 1, 2, 5, 10, 20, 50, 100… whichever gives up to 4 lines
+function admScale(m){const p=Math.pow(10,Math.floor(Math.log10(Math.max(1,m)/4))),st=Math.max(1,[1,2,5,10].map(k=>k*p).find(k=>k*4>=m-1e-9)||10*p),top=Math.max(st,Math.ceil(m/st-1e-9)*st),L=[];for(let v=0;v<=top+1e-9;v+=st)L.push(Math.round(v));
+  return{top,w:top>999?" wd":"",html:`<div class="admgl" aria-hidden="true">${L.map(v=>`<u style="bottom:${v/top*100}%"><em>${admNum(v)}</em></u>`).join("")}</div>`}}
+function admBars(rows,key,cls,label){const AX=admScale(Math.max(1,...rows.map(x=>x[key]||0))),max=AX.top,tot=rows.reduce((a,x)=>a+(x[key]||0),0);
   const fmt=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"});
   return`<div class="acard"><div class="row"><b style="flex:1">${label}</b><span class="mu">${admNum(tot)} in ${admDays} days</span></div>
-  <div class="admch ${cls}" role="img" aria-label="${label} per day">${rows.map(x=>`<span title="${fmt(x.day)}: ${x[key]||0}" data-tip="${fmt(x.day)}: ${x[key]||0}"><i style="height:${Math.round((x[key]||0)/max*100)}%"></i></span>`).join("")}</div>
+  <div class="admax2${AX.w}"><div class="admch ${cls}" role="img" aria-label="${label}, scale 0 to ${max}">${AX.html}${rows.map(x=>`<span title="${fmt(x.day)}: ${x[key]||0}" data-tip="${fmt(x.day)}: ${x[key]||0}"><i style="height:${((x[key]||0)/max*100).toFixed(1)}%"></i></span>`).join("")}</div></div>
   <div class="row mu admax"><span>${fmt(rows[0].day)}</span><span style="flex:1"></span><span>Today</span></div></div>`}
 function admDraw(p,d){const pl=d.plus||{},paying=(pl.weekly||0)+(pl.monthly||0)+(pl.yearly||0),
   est=(pl.weekly||0)*ADM_PRICE.weekly+(pl.monthly||0)*ADM_PRICE.monthly+(pl.yearly||0)*ADM_PRICE.yearly,
@@ -4207,16 +4213,17 @@ if(typeof galStitch==="function"){const _shSt=galStitch;galStitch=async function
 <script>
 /* ---------- Dashboard: visits hour by hour + tracked links (21 Dec 2026) ---------- */
 // A link like threadedfields.com/?src=tiktok is counted as "tiktok link" under Where visitors came from
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".hrb[data-tip]");if(b)msg(b.dataset.tip)});
 const TF_LINKS=[["TikTok","tiktok"],["Instagram","instagram"],["Facebook","facebook"],["Pinterest","pinterest"],["Etsy","etsy"],["YouTube","youtube"],["Email","email"]];
 function admHoursHtml(d){const top=document.createElement("div");
   if(!d)return`<div class="acard" id="admhrs"><b>🕐 When people visit</b><p class="mu" style="margin:6px 0 0">Run the “Shop update” setup in Supabase to see this.</p></div>`;
-  const H=d.hours||[],max=Math.max(1,...H.map(h=>h.v+h.m)),tot=H.reduce((a,h)=>a+h.v+h.m,0);
+  const H=d.hours||[],AX=admScale(Math.max(1,...H.map(h=>h.v+h.m))),max=AX.top,tot=H.reduce((a,h)=>a+h.v+h.m,0);
   const best=H.map((h,i)=>[i,h.v+h.m]).sort((a,b)=>b[1]-a[1]).slice(0,3).filter(x=>x[1]>0).map(x=>x[0]);
   const lbl=i=>{const p=String(i).padStart(2,"0");return p+":00–"+p+":59"};
   const W=d.days||[],wmax=Math.max(1,...W.map(x=>x.n)),DN=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
   return`<div class="acard" id="admhrs"><b>🕐 When people visit</b><p class="mu" style="margin:2px 0 8px">Last ${admDays} days, UK time. Visitors and members opening Threaded Fields, by hour of the day.</p>
    ${tot?`<p style="margin:0 0 8px">Busiest: <b>${best.map(i=>lbl(i)).join(", ")}</b></p>`:""}
-   <div class="hrbars" role="img" aria-label="Visits by hour">${H.map((h,i)=>`<div class="hrb" title="${lbl(i)}: ${h.v} visitors, ${h.m} members"><i style="height:${Math.round((h.v+h.m)/max*100)}%"></i><span>${i%6===0?String(i).padStart(2,"0")+":00":""}</span></div>`).join("")}</div>
+   <div class="admax2${AX.w}"><div class="hrbars" role="img" aria-label="Visits by hour, scale 0 to ${max}">${AX.html}${H.map((h,i)=>`<div class="hrb" title="${lbl(i)}: ${h.v} visitors, ${h.m} members" data-tip="${lbl(i)}: ${h.v} visitor${h.v===1?"":"s"}, ${h.m} member${h.m===1?"":"s"}"><i style="height:${((h.v+h.m)/max*100).toFixed(1)}%"></i><span>${i%6===0?String(i).padStart(2,"0")+":00":""}</span></div>`).join("")}</div></div>
    <p style="margin:12px 0 4px"><b>By day of the week</b></p>${W.map(x=>`<div class="admf"><span>${DN[x.d]}</span><div class="admfb"><i style="width:${Math.max(2,Math.round(x.n/wmax*100))}%"></i></div><b>${x.n}</b></div>`).join("")}
    <p class="mu" style="font-size:14px;margin:8px 0 0">Good times to post are just before the busiest hours.</p></div>`}
 function admLinksHtml(){return`<div class="acard" id="admlnk"><b>🔗 Your tracked links</b><p class="mu" style="margin:2px 0 8px">Use these links instead of plain threadedfields.com, one for each place you post. Visits, new members and sales then show under that place in “What's bringing people in”, instead of “Direct or hidden”.</p>
