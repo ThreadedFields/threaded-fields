@@ -4408,18 +4408,38 @@ const _bySet=galSettings;galSettings=async function(){const r=await _bySet.apply
 
 // Owner dashboard: pattern sales
 let ADM_SALES=null;
-function admSalesHtml(){const d=ADM_SALES,head='<b>🛍 Pattern sales</b><p class="mu" style="margin:2px 0 8px">Single patterns bought from the Pattern Shop. Tap a month to see what sold.</p>';
-  if(d===null)return`<div class="acard" id="admsales">${head}<p class="mu">Loading…</p></div>`;
-  if(d===false)return`<div class="acard" id="admsales">${head}<p class="mu">Run the “Pattern Shop buying setup” in Supabase to see sales here.</p></div>`;
+/* two tabs (her idea, 30 Dec 2026): sales on the website, and sales in her Etsy shop. Which one is open is remembered on this device. */
+let SALES_TAB=(()=>{try{return localStorage.getItem("tf_salestab")==="etsy"?"etsy":"web"}catch(e){return"web"}})(),ES=null,ES_ERR=null,ES_BUSY=false;
+const slP=(p,cur)=>{if(!cur||cur==="GBP")return galGBP(p||0);try{return new Intl.NumberFormat("en-GB",{style:"currency",currency:cur}).format((p||0)/100)}catch(e){return((p||0)/100).toFixed(2)+" "+cur}};
+function slBody(d,cur){
   const dt=t=>{const x=new Date(t);return x.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+", "+x.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})};
   const mon=m=>{const [y,mo]=String(m).split("-").map(Number);return new Date(y,mo-1,1).toLocaleDateString("en-GB",{month:"long",year:"numeric"})},pl=(n,w)=>n+" "+w+(n===1?"":"s");
-  const M=d.months||[],now=new Date(),cur=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
-  return`<div class="acard" id="admsales">${head}<div class="admf"><span><b>${d.n}</b> sold</span><span><b>${galGBP(d.total||0)}</b> in total</span><span><b>${galGBP(d.month||0)}</b> this month</span></div>
-   ${M.length?M.map(x=>`<details class="dmon"${x.m===cur?" open":""}><summary><b>${mon(x.m)}</b> · ${pl(x.n,"pattern")} sold · ${galGBP(x.total||0)}</summary>
-     ${(x.items||[]).map(t=>`<div class="row" style="justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--bd)"><span>${galEsc(t.title)}</span><span><b>${t.n}×</b> · ${galGBP(t.total||0)}</span></div>`).join("")}</details>`).join(""):'<p class="mu">No sales yet.</p>'}
-   ${(d.recent||[]).length?`<details class="dmon"><summary><b>Latest sales</b></summary>${d.recent.map(t=>`<div style="padding:5px 0;border-bottom:1px solid var(--bd)"><b>${galEsc(t.title)}</b> · ${galGBP(t.amount_p||0)}<br><span class="mu" style="font-size:13px">${dt(t.bought_at)} · ${galEsc(t.email||"")}</span></div>`).join("")}</details>`:""}</div>`}
+  const M=d.months||[],now=new Date(),cm=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+  return`<div class="admf"><span><b>${d.n}</b> sold</span><span><b>${slP(d.total,cur)}</b> in total</span><span><b>${slP(d.month,cur)}</b> this month</span></div>
+   ${M.length?M.map(x=>`<details class="dmon"${x.m===cm?" open":""}><summary><b>${mon(x.m)}</b> · ${pl(x.n,"pattern")} sold · ${slP(x.total,cur)}</summary>
+     ${(x.items||[]).map(t=>`<div class="slr"><span>${galEsc(t.title)}</span><span><b>${t.n}×</b> · ${slP(t.total,t.cur||cur)}</span></div>`).join("")}</details>`).join(""):'<p class="mu">No sales yet.</p>'}
+   ${(d.recent||[]).length?`<details class="dmon"><summary><b>Latest sales</b></summary>${d.recent.map(t=>`<div style="padding:5px 0;border-bottom:1px solid var(--bd)"><b>${galEsc(t.title)}</b> · ${slP(t.amount_p,t.cur||cur)}<br><span class="mu" style="font-size:13px">${dt(t.bought_at)}${t.note||t.email?" · "+galEsc(t.note||t.email):""}</span></div>`).join("")}</details>`:""}`}
+const esT=t=>{const a=String(t||"").split(/\s*[,|]\s*|\s+[-–]\s+/)[0].trim();return a.length>5?a:String(t||"")}; // Etsy names are long: keep the first part
+function esSum(items){const c={};items.forEach(x=>c[x.cur]=(c[x.cur]||0)+1);const cur=Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||"GBP",key=t=>{const x=new Date(t*1000);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")},cm=key(Date.now()/1000),D={n:0,total:0,month:0,months:[],recent:[],cur,other:0},M={};
+  items.slice().sort((a,b)=>b.at-a.at).forEach(x=>{D.n+=x.n;if(D.recent.length<20)D.recent.push({title:esT(x.title),amount_p:x.p,cur:x.cur,bought_at:x.at*1000,note:x.here?"made with the Etsy button":""});const k=key(x.at),m=M[k]=M[k]||{m:k,n:0,total:0,T:{}},same=x.cur===cur,tt=esT(x.title),t=m.T[tt+x.cur]=m.T[tt+x.cur]||{title:tt,n:0,total:0,cur:x.cur};m.n+=x.n;t.n+=x.n;t.total+=x.p;if(same){D.total+=x.p;m.total+=x.p;if(k===cm)D.month+=x.p}else D.other+=x.n});
+  D.months=Object.values(M).sort((a,b)=>a.m<b.m?1:-1).map(m=>({m:m.m,n:m.n,total:m.total,items:Object.values(m.T).sort((a,b)=>b.n-a.n)}));return D}
+function esHtml(){
+  if(ES){const d=esSum(ES.items||[]);return`<p class="mu" style="margin:2px 0 8px">Everything sold in your Etsy shop${ES.shop?" <b>"+galEsc(ES.shop)+"</b>":""}, including patterns you made before Threaded Fields. This is what buyers paid, before Etsy takes its fees. Refunded orders are left out.</p>${slBody(d,d.cur)}${d.other?`<p class="mu">${d.other} sold in another currency: counted as sales, but not added to the money.</p>`:""}${ES.more?'<p class="mu">Showing your latest 2,000 orders.</p>':""}<button type="button" data-es="again">↻ Check Etsy again</button>`}
+  if(!ES_ERR)return'<p class="mu" role="status">Asking Etsy…</p>';
+  if(ES_ERR.code==="denied"||ES_ERR.code==="reconnect")return`<p><b>One last step.</b> Etsy needs your OK before your sales can show here.</p><p class="mu">Use the tab where you're signed in to the <b>ThreadedFields</b> shop on Etsy. Copy the link, paste it there and tap Allow. Your listings and drafts stay as they are.</p><div class="row"><button type="button" class="pri" data-es="copy">📋 Copy the connect link</button><button type="button" data-es="open">Connect here</button></div><p class="mu" id="escm" role="status"></p><button type="button" data-es="again">I've done it: check again</button>`;
+  return`<p class="mu">${/Unknown request/.test(ES_ERR.message)?"The Etsy helper hasn't been updated yet. Give it a few minutes, then try again.":galEsc(ES_ERR.message)}</p><button type="button" data-es="again">Try again</button>`}
+function admSalesHtml(){const d=ADM_SALES,w=SALES_TAB!=="etsy";
+  return`<div class="acard" id="admsales"><b>🛍 Pattern sales</b><div class="etfs" role="group" aria-label="Where the sales were" style="margin:10px 0">${[["web","🧵 Pattern Shop"],["etsy","🧡 Etsy"]].map(([k,t])=>`<button type="button" data-slt="${k}" aria-pressed="${(k==="web")===w}">${t}</button>`).join("")}</div>${!w?esHtml():d===null?'<p class="mu">Loading…</p>':d===false?'<p class="mu">Run the “Pattern Shop buying setup” in Supabase to see sales here.</p>':'<p class="mu" style="margin:2px 0 8px">Single patterns bought from the Pattern Shop on your website. Tap a month to see what sold.</p>'+slBody(d)}<style>#admsales .slr{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #e0d6c0}#admsales .slr span{white-space:normal;min-width:0;overflow-wrap:anywhere}#admsales .slr span+span{flex:none;white-space:nowrap}#admsales .dmon{background:#fffdf8;color:#2b2a26;border-color:#e0d6c0}#admsales .dmon .mu{color:#5b564b}</style></div>`}
+function slShow(){const c=$("admsales");if(c)c.outerHTML=admSalesHtml()}
+async function esLoad(){if(ES_BUSY)return;ES_BUSY=true;try{ES=await etCall({action:"sales"});ES_ERR=null}catch(e){ES=null;ES_ERR=e}ES_BUSY=false;slShow()}
+document.addEventListener("click",async e=>{const T=e.target.closest&&e.target.closest("[data-slt],[data-es]");if(!T)return;
+  if(T.dataset.slt){SALES_TAB=T.dataset.slt;try{localStorage.setItem("tf_salestab",SALES_TAB)}catch(x){}slShow();const n=document.querySelector(`#admsales [data-slt="${SALES_TAB}"]`);if(n)n.focus({preventScroll:true});if(SALES_TAB==="etsy"&&!ES)esLoad();return}
+  const a=T.dataset.es;if(a==="again"){ES=null;ES_ERR=null;slShow();esLoad();return}
+  T.disabled=true;const m=$("escm");try{const p=etCall({action:"connect"}).then(d=>d.url);if(a==="open"){location.href=await p;return}
+    let ok=false;try{await navigator.clipboard.write([new ClipboardItem({"text/plain":p.then(u=>new Blob([u],{type:"text/plain"}))})]);ok=true}catch(x){try{await navigator.clipboard.writeText(await p);ok=true}catch(y){}}
+    const u=await p;if(m)m.innerHTML=ok?"✓ <b>Copied.</b> Paste it into the address bar of the tab where you're signed in to ThreadedFields on Etsy. It works for 30 minutes.":`Press and hold this link to copy it: <a href="${galEsc(u)}" style="overflow-wrap:anywhere">${galEsc(u)}</a>`}catch(x){if(m)m.textContent=x.message}T.disabled=false});
 const _byAdm=admDraw;admDraw=function(p,d){const r=_byAdm.apply(this,arguments);try{const at=$("admhrs");if(!at)return r;const o=$("admsales");if(o)o.remove();at.insertAdjacentHTML("beforebegin",admSalesHtml());
-  SB.rpc("shop_sales").then(x=>{ADM_SALES=x&&!x.error&&x.data?x.data:false;const c=$("admsales");if(c)c.outerHTML=admSalesHtml()},()=>{ADM_SALES=false;const c=$("admsales");if(c)c.outerHTML=admSalesHtml()})}catch(e){}return r};
+  if(SALES_TAB==="etsy"&&!ES&&isOwner())setTimeout(esLoad,0);SB.rpc("shop_sales").then(x=>{ADM_SALES=x&&!x.error&&x.data?x.data:false;const c=$("admsales");if(c)c.outerHTML=admSalesHtml()},()=>{ADM_SALES=false;const c=$("admsales");if(c)c.outerHTML=admSalesHtml()})}catch(e){}return r};
 
 </script>
 <script>
