@@ -4424,7 +4424,7 @@ function esSum(items){const c={};items.forEach(x=>c[x.cur]=(c[x.cur]||0)+1);cons
   items.slice().sort((a,b)=>b.at-a.at).forEach(x=>{D.n+=x.n;if(D.recent.length<20)D.recent.push({title:esT(x.title),amount_p:x.p,cur:x.cur,bought_at:x.at*1000,note:x.here?"made with the Etsy button":""});const k=key(x.at),m=M[k]=M[k]||{m:k,n:0,total:0,T:{}},same=x.cur===cur,tt=esT(x.title),t=m.T[tt+x.cur]=m.T[tt+x.cur]||{title:tt,n:0,total:0,cur:x.cur};m.n+=x.n;t.n+=x.n;t.total+=x.p;if(same){D.total+=x.p;m.total+=x.p;if(k===cm)D.month+=x.p}else D.other+=x.n});
   D.months=Object.values(M).sort((a,b)=>a.m<b.m?1:-1).map(m=>({m:m.m,n:m.n,total:m.total,items:Object.values(m.T).sort((a,b)=>b.n-a.n)}));return D}
 function esHtml(){
-  if(ES){const d=esSum(ES.items||[]);return`<p class="mu" style="margin:2px 0 8px">Everything sold in your Etsy shop${ES.shop?" <b>"+galEsc(ES.shop)+"</b>":""}, including patterns you made before Threaded Fields. This is what buyers paid, before Etsy takes its fees. Refunded orders are left out.</p>${slBody(d,d.cur)}${d.other?`<p class="mu">${d.other} sold in another currency: counted as sales, but not added to the money.</p>`:""}${ES.more?'<p class="mu">Showing your latest 2,000 orders.</p>':""}<button type="button" data-es="again">↻ Check Etsy again</button>`}
+  if(ES){const d=esSum(ES.items||[]);return`<p class="mu" style="margin:2px 0 8px">Everything sold in your Etsy shop${ES.shop?" <b>"+galEsc(ES.shop)+"</b>":""}, including patterns you made before Threaded Fields. This is what buyers paid, before Etsy takes its fees. Refunded orders are left out.</p>${slBody(d,d.cur)}${d.other?`<p class="mu">${d.other} sold in another currency: counted as sales, but not added to the money.</p>`:""}${ES.more?'<p class="mu">Showing your latest 2,000 orders.</p>':""}<button type="button" data-es="again" style="margin-top:12px">↻ Check Etsy again</button>`}
   if(!ES_ERR)return'<p class="mu" role="status">Asking Etsy…</p>';
   if(ES_ERR.code==="denied"||ES_ERR.code==="reconnect")return`<p><b>One last step.</b> Etsy needs your OK before your sales can show here.</p><p class="mu">Use the tab where you're signed in to the <b>ThreadedFields</b> shop on Etsy. Copy the link, paste it there and tap Allow. Your listings and drafts stay as they are.</p><div class="row"><button type="button" class="pri" data-es="copy">📋 Copy the connect link</button><button type="button" data-es="open">Connect here</button></div><p class="mu" id="escm" role="status"></p><button type="button" data-es="again">I've done it: check again</button>`;
   return`<p class="mu">${/Unknown request/.test(ES_ERR.message)?"The Etsy helper hasn't been updated yet. Give it a few minutes, then try again.":galEsc(ES_ERR.message)}</p><button type="button" data-es="again">Try again</button>`}
@@ -5260,6 +5260,52 @@ document.addEventListener("click",async e=>{if(!e.target.closest)return;const f=
   const f=()=>emNote(M[0],M[1]);if(document.readyState==="complete")setTimeout(f,600);else addEventListener("load",()=>setTimeout(f,600))})();
 </script>
 <style>
+#admntf .nts{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #e0d6c0;cursor:pointer}
+#admntf .nts span{white-space:normal;min-width:0}#admntf .nts small{display:block;color:#5b564b;font-size:13.5px}
+#admntf .nts input{flex:none;width:26px;height:26px;margin:0;accent-color:#3f6b4a}
+#admntf ol{margin:8px 0 10px;padding-left:22px}#admntf li{margin:5px 0}
+#admntf .ntb{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+</style>
+<script>
+/* ---------- Alerts on Nicola's phone (30 Dec 2026). Owner only. The "notify" function sends them, sw.js shows them. ---------- */
+let NT=null,NT_ERR="",NT_BUSY=false,NT_SUB=null,NT_MSG="";
+const NT_K=[["sale","🎉 A pattern sold","On your website. The Etsy app tells you about Etsy sales."],["plus","✦ Plus","A new trial or a new Plus member"],["signup","🧵 A new member","When they've confirmed their email"],["message","💬 A message","Sent from your contact page"],["review","⭐ Waiting for your OK","Reviews and community patterns"]];
+const ntIcon=()=>navigator.standalone===true||matchMedia("(display-mode:standalone)").matches,ntIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),ntCan=()=>"serviceWorker"in navigator&&"PushManager"in window&&"Notification"in window;
+async function ntCall(body){const{data}=await SB.auth.getSession(),tok=data&&data.session&&data.session.access_token;if(!tok)throw new Error("Please log in again first.");
+  let r;try{r=await fetch(SB_URL+"/functions/v1/notify",{method:"POST",headers:{"Content-Type":"application/json",apikey:SB_KEY,Authorization:"Bearer "+tok},body:JSON.stringify(body)})}catch(e){throw new Error("Couldn't reach the alerts helper. Check your internet connection and try again.")}
+  let d={};try{d=await r.json()}catch(e){}if(!r.ok||d.ok!==true)throw new Error(d.error||(r.status===404?"The alerts helper isn't ready yet. Try again in a few minutes.":"Something went wrong. Please try again."));return d}
+const ntHere=()=>!!(NT&&NT_SUB&&(NT.devices||[]).some(x=>x.endpoint===NT_SUB.endpoint));
+function ntHtml(){let b="";
+  if(NT_ERR)b=`<p class="mu">${galEsc(NT_ERR)}</p><button type="button" data-nt="again">Try again</button>`;
+  else if(!NT)b='<p class="mu" role="status">Loading…</p>';
+  else{const on=ntHere(),n=(NT.devices||[]).length;
+    if(on)b=`<p style="margin:4px 0 6px"><b>✓ This ${ntIOS()?"phone":"device"} is switched on.</b></p><p class="mu" style="margin:0 0 4px">Choose what you'd like to hear about:</p>
+      ${NT_K.map(([k,t,s])=>`<label class="nts"><span><b>${t}</b><small>${s}</small></span><input type="checkbox" data-ntk="${k}"${NT.prefs&&NT.prefs[k]===false?"":" checked"}></label>`).join("")}
+      <div class="ntb"><button type="button" class="pri" data-nt="test">🔔 Send me a test</button><button type="button" data-nt="off">Turn off on this ${ntIOS()?"phone":"device"}</button></div>`;
+    else if(!ntCan())b=ntIOS()&&!ntIcon()?`<p class="mu">On an iPhone, alerts only work when you open Threaded Fields from its <b>icon on your Home Screen</b>.</p><ol><li>Open Threaded Fields from the icon.</li><li>Come back to this card.</li><li>Tap <b>Turn on alerts</b>.</li></ol>`:`<p class="mu">This browser can't show alerts.${ntIOS()?" Your iPhone needs iOS 16.4 or later.":""}</p>`;
+    else if(Notification.permission==="denied")b=`<p class="mu">Alerts are blocked for Threaded Fields on this ${ntIOS()?"phone":"device"}.</p>${ntIOS()?'<ol><li>Open your iPhone <b>Settings</b>, then <b>Notifications</b>.</li><li>Tap <b>Threaded Fields</b> and turn on <b>Allow Notifications</b>.</li><li>Close Threaded Fields, open it again and come back here.</li></ol>':"<p class=\"mu\">Allow notifications for threadedfields.com in your browser's settings, then come back here.</p>"}`;
+    else b=`<p class="mu">Get a message on this ${ntIOS()?"phone":"device"} when you sell a pattern, someone joins, or a message arrives.</p><button type="button" class="pri" data-nt="on">🔔 Turn on alerts</button>`;
+    if(!on&&n)b+=`<p class="mu" style="margin-top:10px">Switched on for ${n} other ${n===1?"device":"devices"}.</p>`}
+  return`<div class="acard" id="admntf"><b>🔔 Alerts on my phone</b>${b}<p class="mu" id="ntm" role="status" style="margin:10px 0 0">${galEsc(NT_MSG)}</p></div>`}
+function ntShow(){const c=$("admntf");if(c)c.outerHTML=ntHtml()}
+const ntSay=t=>{NT_MSG=t;const m=$("ntm");if(m)m.textContent=t};
+async function ntLoad(){if(NT_BUSY)return;NT_BUSY=true;try{NT_SUB=null;if(ntCan()){const r=await navigator.serviceWorker.getRegistration("/");if(r&&r.pushManager)NT_SUB=await r.pushManager.getSubscription()}NT=await ntCall({action:"status"});NT_ERR=""}catch(e){NT=null;NT_ERR=e.message}NT_BUSY=false;ntShow()}
+async function ntOn(){ // the question has to be asked straight from the tap, before anything else
+  const p=await Notification.requestPermission();if(p!=="granted"){NT_MSG=p==="denied"?"":"Nothing has changed. Tap Turn on alerts when you're ready.";ntShow();return}
+  ntSay("Switching on…");await navigator.serviceWorker.register("/sw.js");const r=await navigator.serviceWorker.ready,k=Uint8Array.from(atob(NT.key.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+  let s=await r.pushManager.getSubscription();if(s){const a=s.options&&s.options.applicationServerKey,u=a?new Uint8Array(a):null;if(!u||u.length!==k.length||u.some((x,i)=>x!==k[i])){await s.unsubscribe();s=null}}
+  if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k});
+  NT=await ntCall({action:"on",sub:s.toJSON(),device:/iPhone/.test(navigator.userAgent)?"iPhone":/iPad/.test(navigator.userAgent)||ntIOS()?"iPad":/Android/.test(navigator.userAgent)?"Android":"Computer"});NT_SUB=s;NT_MSG="Alerts are on. Tap Send me a test to try it.";ntShow()}
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-nt]");if(!b)return;const a=b.dataset.nt;
+  if(a==="again"){NT=null;NT_ERR="";ntShow();ntLoad();return}
+  b.disabled=true;try{if(a==="on")await ntOn();else if(a==="test"){ntSay("Sending…");await ntCall({action:"test"});ntSay("Sent! It should appear in a few seconds.")}
+    else if(a==="off"){const s=NT_SUB;NT=await ntCall({action:"off",endpoint:s?s.endpoint:""});if(s)try{await s.unsubscribe()}catch(x){}NT_SUB=null;NT_MSG="Alerts are off on this "+(ntIOS()?"phone.":"device.");ntShow()}}
+  catch(x){ntSay(x&&x.message?x.message:"That didn't work. Please try again.")}if(b.isConnected)b.disabled=false});
+document.addEventListener("change",async e=>{const k=e.target&&e.target.dataset&&e.target.dataset.ntk;if(!k)return;const i=e.target,v=i.checked;i.disabled=true;try{const d=await ntCall({action:"prefs",prefs:{[k]:v}});if(NT)NT.prefs=d.prefs;ntSay("Saved.")}catch(x){i.checked=!v;ntSay(x.message)}i.disabled=false});
+if("serviceWorker"in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.tfOpen==="#dashboard"&&typeof isOwner==="function"&&isOwner())admOpen()});
+const _ntAdm=admDraw;admDraw=function(){const r=_ntAdm.apply(this,arguments);try{const at=$("admsales")||$("admhrs");if(isOwner()&&at){const o=$("admntf");if(o)o.remove();NT_MSG="";at.insertAdjacentHTML("beforebegin",ntHtml());if(!NT)ntLoad()}}catch(e){}return r};
+</script>
+<style>
 #admp .dg{border:1px solid #d3c7ab;border-radius:16px;margin:12px 0;background:#f1e9d8}
 #admp .dgh{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:12px 14px;border:0;background:none;color:#34362a;text-align:left;font:inherit;cursor:pointer}
 #admp .dgh b{display:block;font-size:19px;line-height:1.25}#admp .dgh small{display:block;font-size:14.5px;color:#6f6e5d;font-weight:400;line-height:1.35}#admp .dgh>span:first-child{flex:1;min-width:0}
@@ -5285,7 +5331,7 @@ document.addEventListener("click",async e=>{if(!e.target.closest)return;const f=
 <script>
 /* ---------- Dashboard in drop-downs (28 Dec 2026): groups, with each section a drop-down inside. What's open is remembered on this device. ---------- */
 let DG_TAB="dash";
-const DG=[["shr","","",["admshare"]],["in","🚀 Bringing people in","Where they come from, invites, when they visit, your links",["admsrc","adminv","admlnk","admhrs","admref"]],
+const DG=[["shr","","",["admshare"]],["ntf","","",["admntf"]],["in","🚀 Bringing people in","Where they come from, invites, when they visit, your links",["admsrc","adminv","admlnk","admhrs","admref"]],
  ["num","📊 Visitors and sign-ups","Day by day, and how visitors start",["admday",/^From visit to member/,/^Visitors per day/,/^Sign-ups per day/,"admstart"]],
  ["shop","🧵 Shop and patterns","Sales, Etsy, free pattern, community",["admetsy",/Pattern sales/,"admgal","admfree","admcom",/What members are stitching/,"admimp","admlib"]],
  ["mem","👥 Members and Plus","Who's active, Plus, reviews, emails, messages",["admmem",/^✦ Plus members now/,"tiles","admrev","admem"]],
