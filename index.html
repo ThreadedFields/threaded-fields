@@ -4339,10 +4339,11 @@ async function galBuy(id){if(window.TF_ANDROID){msg("Buying patterns in the Andr
   setTimeout(()=>{GAL_BUYING=false},8000)}
 
 // Arriving from one of the help pages (?go=photo / ?go=own): straight to that part of the app, as a guest or logged in
-(function(){let g="";try{const u=new URL(location.href);g=u.searchParams.get("go")||"";if(!g)return;u.searchParams.delete("go");history.replaceState(null,"",u.pathname+u.search+u.hash)}catch(e){return}
-  if(g==="phone"){let k=0;const w=setInterval(()=>{k++;if(k>=4&&window.tfInstall){clearInterval(w);window.tfInstall(true)}else if(k>50)clearInterval(w)},200);return}
-  const sel=g==="own"?"[data-impgo]":g==="photo"?"[data-photogo]":"";if(!sel)return;let n=0,mem=false;try{mem=Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k))}catch(e){}
-  const t=setInterval(()=>{n++;if(!(ME||(n>=5&&SB&&!mem)||n>40))return;clearInterval(t);const b=document.querySelector("#home "+sel);if(b)b.click()},200)})();
+(function(){let g="";try{const u=new URL(location.href);g=u.searchParams.get("go")||"";if(g){u.searchParams.delete("go");history.replaceState(null,"",u.pathname+u.search+u.hash);sessionStorage.setItem("tf_go",g)}else g=sessionStorage.getItem("tf_go")||""}catch(e){}
+  // kept until it is used, because an old log-in that has run out makes the page load twice
+  const done=()=>{try{sessionStorage.removeItem("tf_go")}catch(e){}};if(!g)return;
+  const sel=g==="own"?"[data-impgo]":g==="photo"?"[data-photogo]":"";if(!sel&&g!=="phone"){done();return}let n=0,mem=false;try{mem=Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k))}catch(e){}
+  const t=setInterval(()=>{n++;if(!(ME||(n>=5&&SB&&!mem)||n>40))return;clearInterval(t);done();if(g==="phone"){if(window.tfInstall)window.tfInstall(true);return}const b=document.querySelector("#home "+sel);if(b)b.click()},200)})();
 // Arriving from a pattern page (?buy=), back from checkout (?bought= / ?shop=)
 (function(){let q;try{q=new URL(location.href).searchParams}catch(e){return}const buy=q.get("buy"),bought=q.get("bought"),sid=q.get("sid"),vt=q.get("v");let shop=q.get("shop");if(vt&&/^[0-9a-f-]{36}$/i.test(vt)){try{localStorage.setItem("tf_v",vt)}catch(e){}if(!buy&&!bought&&!shop)shop="voucher"}if(!buy&&!bought&&!shop)return;
   try{if(buy)sessionStorage.setItem("tf_buy",buy);if(bought)sessionStorage.setItem("tf_bought",bought);if(shop)sessionStorage.setItem("tf_shopgo",shop);if(sid)sessionStorage.setItem("tf_sid",sid)}catch(e){}
