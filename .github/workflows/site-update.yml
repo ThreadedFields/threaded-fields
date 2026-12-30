@@ -66,12 +66,12 @@ jobs:
           for t in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
           git fetch origin main && git diff --quiet HEAD origin/main
           gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
-      # Supabase functions (30 Dec 2026): sends the ones in this zip, or all of them when this is run by hand
+      # Supabase functions (30 Dec 2026): sends the ones in this zip, or all of them when this is run by hand or this file is updated
       - name: Which Supabase functions to send
         id: fn
         run: |
           if [ -f /tmp/changed ]; then L=$(sed -n 's#^supabase/functions/\([a-z0-9-]*\)/index\.ts$#\1#p' /tmp/changed | tr '\n' ' ')
-          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -d supabase/functions ]; then L=$(ls supabase/functions | tr '\n' ' '); fi
+          elif [ -d supabase/functions ]; then L=$(ls supabase/functions | tr '\n' ' '); fi
           echo "list=$L" >> "$GITHUB_OUTPUT"; echo "To send: ${L:-none}"
       - uses: supabase/setup-cli@v1
         if: steps.fn.outputs.list != ''
@@ -86,4 +86,11 @@ jobs:
           if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then echo "::error::The website is updated, but the secret SUPABASE_ACCESS_TOKEN is missing, so the function was not sent."; exit 1; fi
           # these functions check who is asking themselves, so Supabase's own check stays off
           { echo 'project_id = "threaded-fields"'; for f in $LIST; do printf '\n[functions.%s]\nverify_jwt = false\n' "$f"; done; } > supabase/config.toml
-          for f in $LIST; do supabase functions deploy "$f" --project-ref mgqhfavlvsjtgsrouzvh; done
+          # --yes because nobody is here to confirm; the older way of naming the project is the second try
+          for f in $LIST; do
+            if supabase functions deploy "$f" --remote=mgqhfavlvsjtgsrouzvh --yes > /tmp/fn.txt 2>&1 || supabase functions deploy "$f" --project-ref mgqhfavlvsjtgsrouzvh --yes >> /tmp/fn.txt 2>&1; then
+              cat /tmp/fn.txt; echo "::notice::Sent $f to Supabase"
+            else
+              cat /tmp/fn.txt; echo "::error::Could not send $f: $(tail -n 6 /tmp/fn.txt | tr '\n' ' ')"; exit 1
+            fi
+          done
