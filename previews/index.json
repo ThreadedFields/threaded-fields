@@ -20,7 +20,9 @@
   "added": "2026-12-25",
   "hash": "becab19135559296",
   "old": 1,
-  "pv": "e45f2b936308"
+  "pv": "e45f2b936308",
+  "tall": "2026-12-31",
+  "tall_at": "2026-12-31T02:51:26+00:00"
  },
  "bullfinch-on-a-branch": {
   "added": "2026-12-25",
@@ -70,15 +72,15 @@
   "tall": "2026-12-30",
   "tall_at": "2026-12-30T06:54:00+00:00"
  },
+ "home-sweet-home-cat-on-the-window-seat": {
+  "added": "2026-12-31",
+  "hash": "d26fcbd5cc9440b3",
+  "pv": "3e61d01d1199"
+ },
  "home-sweet-home-cottage-garden": {
   "added": "2026-12-29",
   "hash": "650d77183e998484",
   "pv": "d5004e85a07b"
- },
- "home-sweet-home-flower-wreath": {
-  "added": "2026-12-29",
-  "hash": "3afb1c1ddb207ca7",
-  "pv": "2cab588bd095"
  },
  "kingfisher-on-a-branch": {
   "added": "2026-12-25",
