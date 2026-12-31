@@ -103,27 +103,29 @@
   "q": "What would you stitch next?",
   "title": "Grosbeak and Blackberries"
  },
+ "home-sweet-home-cat-on-the-window-seat": {
+  "added": "2026-12-31",
+  "created": "2026-12-30T22:37:07.297323+00:00",
+  "descr": "",
+  "hash": "6938d9043d457f69",
+  "level": "detailed",
+  "price": "\u00a35.99",
+  "q": "What would you stitch next?",
+  "released": "2026-12-31",
+  "released_at": "2026-12-31T01:19:39+00:00",
+  "title": "Home Sweet Home Cat on the Window Seat"
+ },
  "home-sweet-home-cottage-garden": {
   "added": "2026-12-29",
   "created": "2026-12-29T21:21:54.394978+00:00",
   "descr": "A thatched stone cottage glows at sunset, with roses around the door and a path winding through the garden. Hollyhocks, foxgloves and lavender fill the borders under a pink and purple sky, with Home Sweet Home stitched above. A detailed picture for a new home, or for your own wall.",
-  "hash": "ccadae21e66ddd5a",
+  "hash": "1cc8072d38586e66",
   "level": "detailed",
   "price": "\u00a35.99",
   "q": "Would this go on your wall?",
   "released": "2026-12-30",
   "released_at": "2026-12-30T03:44:17+00:00",
   "title": "Home Sweet Home Cottage Garden"
- },
- "home-sweet-home-flower-wreath": {
-  "added": "2026-12-29",
-  "created": "2026-12-29T14:45:45.913588+00:00",
-  "descr": "The words Home Sweet Home in a wreath of pink peonies, blue flowers and soft green leaves, tied with a golden bow. It uses only 12 colours, so there is less thread to buy and fewer changes to make. An easy pattern and a lovely new home gift.",
-  "hash": "a5a7ab8f9244cae7",
-  "level": "easy",
-  "price": "\u00a33.49",
-  "q": "What would you stitch next?",
-  "title": "Home Sweet Home Flower Wreath"
  },
  "kingfisher-on-a-branch": {
   "added": "2026-12-23",
