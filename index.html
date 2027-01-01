@@ -3014,8 +3014,8 @@ async function galAdd(p){if(!isOwner()||!p)return;if(!SB||!ME){msg("Log in first
     b.disabled=true;b.textContent="Publishing…";
     const rw={id,title,level:q("#galv").value,folders,cover,w:p.w,h:p.h,colours:p.pal.length,pinned_new:q("#gapin").checked,free_until:q("#gafree").checked?(row&&galFree(row)?row.free_until:galMonthEnd()):null,updated_at:new Date().toISOString()};if(orig)rw.has_pic=true;if(!row||row.published===false)rw.published=true;if(p.gkey)rw.gkey=p.gkey;if(GAL_KW!==null)rw.keywords=GAL_KW||null;try{rw.pv=galPreview(p,360).toDataURL("image/png")}catch(x){}
     let r=await SB.from("gallery").upsert(rw);if(r.error&&("keywords" in rw)){delete rw.keywords;r=await SB.from("gallery").upsert(rw)}if(r.error&&rw.pv){delete rw.pv;r=await SB.from("gallery").upsert(rw)}if(!r.error)r=await SB.from("gallery_data").upsert({id,data});if(!r.error&&orig){const pr=await SB.from("gallery_pictures").upsert({id,picture:orig.length>2e6?await galShrink(orig,1254):orig});if(pr.error)msg("Published, but the original picture couldn't be saved. Has the Gallery part 2 setup been run?")}
-    if(r.error){b.disabled=false;b.textContent=row&&row.published!==false?"Save changes":"Publish to the Shop";msg("It couldn't be published. Has the gallery setup been run in Supabase?");return}
-    const L=load();if(L[p.id]){L[p.id].galId=id;L[p.id].galLive=true;try{tfWrite(KEY,L)}catch(x){}cloudSave(p.id,L[p.id])}
+    if(r.error){b.disabled=false;b.textContent=row&&row.published!==false?"Save changes":"Publish to the Shop";msg(r.error.code==="23505"?"This pattern is already in the Shop, so it wasn't added twice. Close this box and tap Update in the Shop instead.":"It couldn't be published. Your pattern is safe. Reason: "+String(r.error.message||"no answer, check your internet connection").slice(0,120));gaLoadAt=0;gaCheck();return}
+    if(S.id===p.id){S.galId=id;S.galLive=true}const L=load();if(L[p.id]){L[p.id].galId=id;L[p.id].galLive=true;L[p.id].saved=Date.now();try{tfWrite(KEY,L)}catch(x){}cloudSave(p.id,L[p.id])}
     tfEvent("gal_publish",id);o.remove();msg(row?"Shop pattern updated":"“"+title+"” is in the Shop");try{libr()}catch(x){}}};
 /* ---------- Owner: folders and settings, find a member by code ---------- */
 async function galSettings(){if(!isOwner())return;let o=$("galso");if(o)o.remove();o=document.createElement("div");o.id="galso";o.className="tfov";document.body.appendChild(o);
@@ -3076,7 +3076,7 @@ if(typeof admLibDraw==="function"){const _galLibDraw=admLibDraw;admLibDraw=funct
     if(at)at.insertAdjacentHTML("afterend",admGalHtml());else box.insertAdjacentHTML("beforeend",admGalHtml());
     SB.rpc("admin_gallery",{days:admDays}).then(r=>{admGalData=r&&!r.error&&r.data?r.data:null;admGalErr=!admGalData;const o=$("admgal");if(o)o.outerHTML=admGalHtml()},()=>{admGalErr=true;const o=$("admgal");if(o)o.outerHTML=admGalHtml()})}catch(e){}}}
 
-function save(q,keep){if(keep)S.kept=true;if(!(S.g||[]).some(k=>k>=0)&&!Object.keys(S.ex||{}).length&&!(S.bs&&S.bs.length)){if(!q)msg("Nothing to save yet: add some stitches first");return}S.name=$("nm").value.trim()||"Untitled pattern";if(!S.status||S.status==="progress")S.status="design";if(S.status==="done")S.status="finished";if(!S.id)S.id="p"+Date.now();if(S.dn)S.mk=Object.keys(S.dn).length;const o=load();o[S.id]={...S,thumb:thumb(),saved:Date.now()};if(o[S.id].lib)delete o[S.id].src;
+function save(q,keep){if(keep)S.kept=true;if(!(S.g||[]).some(k=>k>=0)&&!Object.keys(S.ex||{}).length&&!(S.bs&&S.bs.length)){if(!q)msg("Nothing to save yet: add some stitches first");return}S.name=$("nm").value.trim()||"Untitled pattern";if(!S.status||S.status==="progress")S.status="design";if(S.status==="done")S.status="finished";if(!S.id)S.id="p"+Date.now();if(S.dn)S.mk=Object.keys(S.dn).length;const o=load(),_was=o[S.id];if(_was&&_was.galId){if(!S.galId)S.galId=_was.galId;if(S.galId===_was.galId)S.galLive=_was.galLive}o[S.id]={...S,thumb:thumb(),saved:Date.now()};if(o[S.id].lib)delete o[S.id].src;
   const put=()=>tfWrite(KEY,o);let ok=false;
   try{put();ok=true}catch(e){
     try{for(const k in o)if(k!==S.id)delete o[k].src;put();ok=true}catch(e2){
@@ -4122,7 +4122,7 @@ const _delDraw=galDraw;galDraw=function(){_delDraw.apply(this,arguments);try{if(
 async function galDelete(id,b){const row=(GAL.rows||[]).find(x=>x.id===id);if(!row)return;const n=(GAL.counts&&GAL.counts[id])||0;
   if(!b.dataset.s){b.dataset.s=1;b.textContent=n?`Tap again to delete (${n} member${n===1?"":"s"} chose it and will lose it)`:"Tap again to delete";setTimeout(()=>{if(b.isConnected){b.dataset.s="";b.textContent="🗑 Delete"}},4000);return}
   b.disabled=true;const r=await SB.from("gallery").delete().eq("id",id);if(r&&r.error){b.disabled=false;msg("It couldn't be deleted. Check your internet connection and try again.");return}
-  const L=load();let ch=false;for(const k in L)if(L[k].galId===id){delete L[k].galId;delete L[k].galLive;L[k].saved=Date.now();ch=true;try{cloudSave(k,L[k])}catch(e){}}if(ch)try{tfWrite(KEY,L)}catch(e){}
+  const L=load();let ch=false;if(S.galId===id){delete S.galId;delete S.galLive}for(const k in L)if(L[k].galId===id){delete L[k].galId;delete L[k].galLive;L[k].saved=Date.now();ch=true;try{cloudSave(k,L[k])}catch(e){}}if(ch)try{tfWrite(KEY,L)}catch(e){}
   msg(`“${row.title}” deleted from the Shop`+(ch?". Your copy in My patterns is back in Ready-made.":""));try{await galLoad()}catch(e){}galDraw();try{libr()}catch(e){}}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-gdel]");if(!b)return;e.stopImmediatePropagation();galDelete(b.dataset.gdel,b)},true);
 // My patterns › In the Shop: a Delete button too (removes your copy only; the Shop pattern stays)
@@ -5945,7 +5945,7 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
 function tfFrPlus(){msg("Frames and cropping are part of ✦ Plus");const o=document.querySelector("#frp");if(o)o.scrollIntoView({block:"nearest"})}
 const frPlus=()=>isFree()?'<button class="lockcard" id="frp" data-plus="1" type="button">✦ <b>Plus</b> adds wooden, gold and painted frames, embroidery hoops and cropping.</button>':"";
 
-const TF_VER="20270101-1815";
+const TF_VER="20270101-2200";
 /* ---------- Progress video (31 Dec 2026) ----------
    Joins the diary photos into a short video, or shows the pattern filling in. Made on the person's own device, nothing is uploaded: the video is kept
    in this device's diary storage (diary-<pattern id>_v…, so it goes when the pattern goes) and its details with the pattern (S.diary.v).
@@ -6499,5 +6499,23 @@ const DYH_A="<svg viewBox=\"0 0 160 96\" aria-hidden=\"true\" focusable=\"false\
 $("bexit").onclick=()=>{const used=(S.g||[]).some(k=>k>=0)||Object.keys(S.ex||{}).length||(S.bs&&S.bs.length);
   if(!used){const old=S.id&&load()[S.id];resetS();tab(old?"lib":"setup");return}
   save(1);lt=lstat(S);tab("lib");msg("Saved in My patterns")};
+</script>
+<script>
+/* ---------- Owner: My patterns always agrees with what is really in the Shop (1 Jan 2027: copies had lost their link) ---------- */
+let gaLoadAt=0,gaBusy=null;
+function gaRow(p){const R=GAL.rows||[];if(!p||p.gal||p.join||p.lib)return null;const a=p.galId&&R.find(r=>r.id===p.galId);if(a)return a;
+  if(p.gkey){const k=R.find(r=>r.gkey===p.gkey);if(k)return k}
+  return p.status==="ready"&&R.find(r=>clNorm(r.title)===clNorm(p.name)&&+r.w===+p.w&&+r.h===+p.h)||null}
+function gaLink(){if(!isOwner()||!(GAL.rows||[]).length)return 0;const L=load(),ch=[];
+  for(const k in L){const p=L[k];if(p.status!=="ready")continue;const r=gaRow(p);if(!r)continue;const live=r.published!==false;if(p.galId===r.id&&(p.galLive!==false)===live)continue;
+    p.galId=r.id;p.galLive=live;p.saved=Date.now();if(S.id===k){S.galId=r.id;S.galLive=live}ch.push(k)}
+  if(ch.length){try{tfWrite(KEY,L)}catch(e){}ch.forEach(k=>cloudSave(k,L[k]))}return ch.length}
+function gaMiss(){const have=new Set(Object.values(load()).filter(p=>p.status==="ready").map(p=>p.galId));return(GAL.rows||[]).filter(r=>r.published!==false&&!have.has(r.id))}
+function gaCheck(){if(!isOwner()||!SB||!ME||gaBusy||Date.now()-gaLoadAt<6e4)return gaBusy;gaLoadAt=Date.now();return gaBusy=galLoad().then(()=>{gaLink();if(curTab==="lib")libr()}).catch(()=>{gaLoadAt=0}).finally(()=>{gaBusy=null})}
+const _gaLibr=libr;libr=function(){const r=_gaLibr.apply(this,arguments);try{if(!isOwner())return r;gaCheck();const M=gaMiss(),c=$("libc");if(!M.length||!c)return r;
+  const n=c.querySelector('[data-lt="ingal"] i');if(n&&!n.dataset.m){n.dataset.m=1;n.textContent=+n.textContent+M.length}
+  if(lt==="ingal"&&!c.querySelector(".gaother")){const e=c.querySelector(".myem");if(e)e.remove();
+    c.insertAdjacentHTML("beforeend",`<div class="gaother"><p class="mu">Also in the Shop, with no copy in My patterns:</p>${M.map(x=>`<div class="lib lbig"><b class="lbn">${galEsc(x.title)}</b><div class="lbp"><img src="${galEsc(x.cover||"")}" alt=""></div><div class="lbr"><div class="row"><button type="button" data-gedm="${galEsc(x.id)}">✏️ Copy to My patterns</button></div><span class="mu">${x.w}×${x.h} · ${x.colours} colours · in the Shop</span></div></div>`).join("")}</div>`)}}catch(e){}return r};
+const _gaAdd=galAdd;galAdd=async function(p){if(isOwner()&&p&&SB&&ME){try{await galLoad();if(gaLink())libr();p=load()[p.id]||p}catch(e){}}return _gaAdd.call(this,p)};
 </script>
 </body></html>
