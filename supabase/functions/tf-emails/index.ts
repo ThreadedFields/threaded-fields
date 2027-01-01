@@ -1,7 +1,8 @@
-// Threaded Fields: emails (23 Dec 2026, tutorial and phone tips added 30 Dec 2026)
+// Threaded Fields: emails (23 Dec 2026, tutorial and phone tips added 30 Dec 2026, getting started and second reminder 1 Jan 2027)
 // - Visitors sign up for "a free pattern every month" and confirm by email first.
 // - On the 1st of each month (catching up until the 7th) everyone who said yes gets this month's free pattern.
-// - A member who hasn't visited for 14 days gets ONE friendly reminder (they can turn these off).
+// - A new member who hasn't made or started anything gets one "need a hand?" email, 3 to 10 days after joining.
+// - A member who hasn't visited for 14 days gets a friendly reminder, and a second, last one after 6 weeks (one switch turns all of these off).
 // - Every email has a link to stop it. Sent through Resend from hello@threadedfields.com.
 // Secrets it needs in Supabase: RESEND_API_KEY (you add it). SUPABASE_URL and the service key are there already.
 
@@ -137,9 +138,40 @@ function reminderEmail(r: { pattern?: { name?: string; progress?: number } | nul
     ? `It's been a little while! <b>${esc(name)}</b> is saved in your account${pct ? ` and it's ${pct}% done` : ""}. Pick up right where you left off: every stitch you've ticked is still there.`
     : `It's been a little while! Your patterns are saved in your account, ready when you are. Why not turn a favourite photo into a pattern, or pick one from the Pattern Shop?`;
   const mid = `<tr><td style="padding:0 32px;">${button(`${SITE}/?src=${src}`, "Carry on stitching")}</td></tr>` + smallPatterns(news, src);
-  const footer = `This is a one-off reminder because you haven't visited for a couple of weeks. <a href="${esc(unsubUrl(token, "reminders"))}" style="color:#6f6e5d;">No more reminders</a>`;
+  const footer = `This is a friendly reminder because you haven't visited for a couple of weeks. <a href="${esc(unsubUrl(token, "reminders"))}" style="color:#6f6e5d;">No more reminders</a>`;
   const html = page(subject, name ? "Your pattern is waiting" : "We've missed you", intro, mid, footer);
   const text = `${subject}\n\n${intro.replace(/<[^>]+>/g, "")}\n\nCarry on stitching: ${SITE}/?src=${src}\n\nHappy stitching!\nNicola at Threaded Fields\n\nNo more reminders: ${unsubUrl(token, "reminders")}`;
+  return { subject, html, text, unsub: unsubUrl(token, "reminders") };
+}
+
+// A new member who joined a few days ago and hasn't made or started a pattern yet
+function startEmail(free: Pat | null, token: string) {
+  const src = "email-start"; const photo = `${SITE}/?go=photo&src=${src}`;
+  const subject = "Need a hand getting started? 🧵";
+  const intro = "You joined Threaded Fields a few days ago, so here's the easiest way to begin. Pick a photo you love, and see it as a cross stitch pattern in about a minute.";
+  const mid = `<tr><td style="padding:0 32px;">${button(photo, "📷 Choose a photo")}</td></tr>` +
+    (free ? `<tr><td style="padding:28px 32px 10px 32px;font-family:Georgia,'Times New Roman',serif;font-size:19px;color:#3f4830;text-align:center;">Or start with one that's ready to stitch</td></tr>` + bigPattern(free, src, "Free this month") +
+      `<tr><td style="padding:0 32px;">${button(pageUrl(free, src), "🎁 Stitch it free")}</td></tr>` : "") + tips(src) +
+    `<tr><td style="padding:22px 32px 0 32px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#34362a;text-align:center;"><b>Stuck on something?</b><br>Just reply to this email and tell me. I'm happy to help.</td></tr>`;
+  const footer = `You're getting this once because you created a Threaded Fields account. <a href="${esc(unsubUrl(token, "reminders"))}" style="color:#6f6e5d;">No more help or reminder emails</a>`;
+  const html = page(subject, "Need a hand getting started?", esc(intro), mid, footer);
+  const text = `${subject}\n\n${intro}\n\nTurn a photo into a pattern: ${photo}\n\n${free ? `Or stitch this month's free pattern, ${free.title}: ${pageUrl(free, src)}\n\n` : ""}${tipsText(src)}Stuck on something? Just reply to this email and tell me. I'm happy to help.\n\nHappy stitching!\nNicola at Threaded Fields\n${SITE}\n\nNo more help or reminder emails: ${unsubUrl(token, "reminders")}`;
+  return { subject, html, text, unsub: unsubUrl(token, "reminders") };
+}
+
+// Six weeks quiet: the last one until they visit again. Shop patterns for sale only go to people who asked for the monthly email.
+function secondEmail(r: { pattern?: { name?: string; progress?: number } | null; shop?: { name?: string } | null; news?: boolean }, free: Pat | null, news: Pat[], token: string) {
+  const src = "email-reminder2"; const name = r.pattern?.name || r.shop?.name || "";
+  const pct = r.pattern?.name && Number(r.pattern.progress) > 0 ? Math.round(Number(r.pattern.progress)) : 0;
+  const subject = name ? `${name} is still safe and waiting 🧵` : "Still here whenever you're ready 🧵";
+  const intro = (name ? `<b>${esc(name)}</b> is still safe in your account${pct ? `, ${pct}% done` : ""}, just where you left it. ` : "Your Threaded Fields account is still here for you. ") + "There's no rush. Life gets busy, and stitching should never feel like a chore.";
+  const mid = `<tr><td style="padding:0 32px;">${button(`${SITE}/?src=${src}`, name ? "Carry on stitching" : "Have a look round")}</td></tr>` +
+    (free ? `<tr><td style="padding:28px 32px 10px 32px;font-family:Georgia,'Times New Roman',serif;font-size:19px;color:#3f4830;text-align:center;">Fancy something new? This one's free</td></tr>` + bigPattern(free, src, "Free this month") : "") +
+    (r.news ? smallPatterns(news, src) : "") +
+    `<tr><td style="padding:20px 32px 0 32px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#34362a;text-align:center;">This is the last reminder. We won't send another unless you visit us again.</td></tr>`;
+  const footer = `You're getting this because you have a Threaded Fields account and haven't visited for a few weeks. <a href="${esc(unsubUrl(token, "reminders"))}" style="color:#6f6e5d;">No more help or reminder emails</a>`;
+  const html = page(subject, "Whenever you're ready", intro, mid, footer);
+  const text = `${subject}\n\n${intro.replace(/<[^>]+>/g, "")}\n\nVisit Threaded Fields: ${SITE}/?src=${src}\n\n${free ? `Free this month, ${free.title}: ${pageUrl(free, src)}\n\n` : ""}This is the last reminder. We won't send another unless you visit us again.\n\nHappy stitching!\nNicola at Threaded Fields\n\nNo more help or reminder emails: ${unsubUrl(token, "reminders")}`;
   return { subject, html, text, unsub: unsubUrl(token, "reminders") };
 }
 
@@ -210,7 +242,7 @@ const okEmail = (e: string) => e.length <= 254 && /^[^\s@<>()",;:]+@[^\s@<>()",;
 async function daily() {
   let budget = DAILY_BUDGET; const res: Record<string, unknown> = {};
   try { res.cleaned = await rpc("tf_email_cleanup"); } catch (_) { /* ignore */ }
-  const { free: _free, news } = await (async () => { try { return await shop(); } catch (_) { return { free: null, news: [] as Pat[] }; } })();
+  const { free, news } = await (async () => { try { return await shop(); } catch (_) { return { free: null, news: [] as Pat[] }; } })();
   // 1) reminders
   const due: any[] = (await rpc("tf_email_due_reminders", { lim: REMINDERS_MAX })) || [];
   const rm: Mail[] = [];
@@ -221,6 +253,20 @@ async function daily() {
   const rs = rm.length ? await sendMany(rm) : [];
   if (rs.length) await rpc("tf_email_mark", { kind: "reminder", emails: rs });
   budget -= rs.length; res.reminders = rs.length;
+  // new members who haven't started, and the last reminder after 6 weeks. A fault here never holds up the monthly email.
+  for (const [kind, fn, make] of [
+    ["start", "tf_email_due_start", (r: any, t: string) => startEmail(free, t)],
+    ["second", "tf_email_due_second", (r: any, t: string) => secondEmail(r, free, news, t)],
+  ] as [string, string, (r: any, t: string) => Omit<Mail, "to">][]) {
+    try {
+      const list: any[] = (await rpc(fn, { lim: Math.min(REMINDERS_MAX, Math.max(0, budget)) })) || [];
+      const ms: Mail[] = [];
+      for (const r of list) ms.push({ to: r.email, ...make(r, r.token || await rpc("tf_email_token", { em: r.email })) });
+      const sent = ms.length ? await sendMany(ms) : [];
+      if (sent.length) await rpc("tf_email_mark", { kind, emails: sent });
+      budget -= sent.length; res[kind] = sent.length;
+    } catch (e) { res[kind] = String(e).slice(0, 120); }
+  }
   // 2) the monthly free pattern (1st of the month, catching up until the 7th)
   const { ym, day, month } = londonNow();
   if (day <= 7 && budget > 0) {
@@ -291,7 +337,7 @@ Deno.serve(async (req) => {
       const me = ur.ok ? await ur.json() : null;
       if (!me || String(me.email || "").toLowerCase() !== OWNER) return out({ ok: false }, 403);
       const s = await shop(); const { month } = londonNow(); const tok = "00000000-0000-0000-0000-000000000000";
-      const made = [monthlyEmail(s.free, s.news, tok, month, true), reminderEmail({ pattern: { name: "Dove of Peace", progress: 42 } }, s.news, tok), confirmEmail(tok), welcomeEmail(s.free, tok)];
+      const made = [monthlyEmail(s.free, s.news, tok, month, true), reminderEmail({ pattern: { name: "Dove of Peace", progress: 42 } }, s.news, tok), startEmail(s.free, tok), secondEmail({ pattern: { name: "Dove of Peace", progress: 42 }, news: true }, s.free, s.news, tok), confirmEmail(tok), welcomeEmail(s.free, tok)];
       for (const m of made) { await sendOne({ to: OWNER, ...m, subject: "[Test] " + m.subject }); await new Promise((r) => setTimeout(r, 600)); }
       return out({ ok: true, sent: made.length });
     }
