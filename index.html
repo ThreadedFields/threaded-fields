@@ -1630,6 +1630,7 @@ terms:["Terms of use",()=>`
 <li>"Lifetime" means for as long as we run Threaded Fields. If we ever close the service, we will give you reasonable notice and a way to download your patterns.</li>
 <li>We may change our prices. Any change will not affect a period you have already paid for, and we will tell subscribers before a new price applies to them, so you can cancel if you wish.</li></ul>
 <h3>Invite a friend</h3><ul><li>Every member has their own link to share. When 3 new members join with your link, confirm their email and start a pattern saved to their account, you get 1 month of Plus free. If one of them pays for Plus, you get 1 more month, added a few days after their first payment. Free trials and refunded payments don't count.</li><li>Each new member who joins with a friend's link gets 1 week of Plus free. It is for people who haven't had an account before, one each.</li><li>You can earn up to 12 free months in any 12 months. Free Plus stops by itself and is never charged for. It has no cash value and can't be sold or passed on.</li><li>If you already pay for Plus or are in a free trial, your free time is saved and starts when that ends. It doesn't change your payments. If you own Plus for ever, you get an extra Pattern Shop pattern to stitch in the app instead of a month.</li><li>When you share your link in public, say that you get something if people join. Don't spam, use paid adverts, make extra accounts for yourself, or pretend to be Threaded Fields. If someone does this, we can take back what they earned and switch off their link.</li><li>We can change or end this offer. If we do, you keep what you have already earned.</li></ul>
+<h3>Gifts from Flosstubers and other makers</h3><ul><li>Some people who make videos or write about cross stitch have a link that gives you a free month of Plus. It is for new members, one each, and you need to join within 30 days of opening the link, on the same device. You can’t use it together with a friend’s free week.</li><li>They may also give away a free year of Plus as a prize. Each prize link works once, and can be used with a new or an existing account.</li><li>This free time stops by itself and is never charged for. It has no cash value and can’t be sold. If you already pay for Plus, it’s saved and starts when that ends. If you own Plus for ever, you get an extra Pattern Shop pattern instead.</li><li>We give them free Plus. We tell them how many people joined, never who. Giveaways are run by the person holding them, and they choose the winners.</li><li>We can change or end this offer. If we do, you keep what you already have.</li></ul>
 <h3>4. Payments</h3>
 <p>Payments are handled by Stripe and sold through <b>Link</b>, Stripe's merchant of record service. This means Link is the seller of record for your payment: it takes your payment, sends receipts and handles VAT and other sales taxes. We never see or store your card details. Link's own terms also apply to your payment.</p>
 <h3>5. Your patterns and pictures</h3>
@@ -1707,7 +1708,7 @@ cookies:["Cookies",()=>`
 <ul><li><b>Your login</b>, so you stay signed in on your own devices.</li>
 <li><b>Your patterns and stitching progress</b>, saved on your device as well as in your account, so the app works smoothly and keeps your work if your connection drops.</li><li><b>Project diary</b>: the notes, dates and progress photos you add to a pattern are kept on your device and, if you have an account, with your account. Photos are made smaller and kept in a private folder that only you can open. We never share them or give them a public link. They only leave your account if you use Share my progress or share a progress video. Progress videos are made on your own device and kept there, and are not sent to us. Deleting a diary entry, the pattern or your account deletes its photos.</li><li><b>Patterns you bring in</b> (Stitch a pattern you already have): the chart file you add (a photo, screenshot or PDF) is kept exactly as it is, on your device and, if you have an account, in a private folder in your account that only you can open. We never share it, never show it in our picture library or anywhere else, and never give it a public link. Deleting the pattern deletes the file. Printing and PDF are switched off for these patterns, because the chart belongs to its designer.</li>
 <li><b>Your settings</b>, such as day or night screen and stitching options.</li>
-<li><b>A friend's invite</b>: if you open an invite link, its code is kept for up to 30 days so you get your free week when you join.</li></ul>
+<li><b>An invite or gift link</b>: if you open one from a friend, a Flosstuber or a giveaway, its code is kept for up to 30 days so you get your free Plus when you join. We count how many times a Flosstuber’s link is opened, but not who opened it.</li></ul>
 <p>We also count visits with <b>Cloudflare Web Analytics</b>, which uses no cookies and does not identify you, and keep our own simple counts (for example, how many people try the app), which use no cookies. To count how long a visit lasts, the website remembers the visit until you close the tab, and you can turn this off in the Privacy policy. To know which of our posts and links bring people here, the website remembers which place you came from until you close the tab, and nothing more.</p>
 <p>These are kept using your browser's local storage, not shared with anyone, and cleared from that device when you log out.</p>
 <p>When you pay for Plus, Stripe's checkout page may use its own cookies to keep the payment secure. These are covered by Stripe's and Link's own policies.</p>`],
@@ -1804,7 +1805,7 @@ function tfEvent(kind,item,note){try{if(!SB)return;if(ME&&TF_TESTS.includes(Stri
   const row={kind,ref:kind==="visit"?ref:note||null,mobile,logged_in:!!ME};if(item)row.item=String(item).slice(0,80);SB.from("events").insert(row).then(()=>{},()=>{})}catch(e){}}
 let admDays=30;
 /* ---------- What's bringing people in: visits, members, Plus and sales for each place (28 Dec 2026) ---------- */
-const SRC_NAME={direct:"Direct or hidden",tiktok:"TikTok",instagram:"Instagram",facebook:"Facebook",pinterest:"Pinterest",youtube:"YouTube",etsy:"Etsy",google:"Google",email:"Email","other search":"Other search engines",friend:"Friends"};
+const SRC_NAME={direct:"Direct or hidden",tiktok:"TikTok",instagram:"Instagram",facebook:"Facebook",pinterest:"Pinterest",youtube:"YouTube",etsy:"Etsy",google:"Google",email:"Email","other search":"Other search engines",friend:"Friends",flosstube:"Flosstubers"};
 function srcName(k){return SRC_NAME[k]||String(k||"")}
 function srcHtml(d){const L=(d&&d.places)||[],n=(v,w,ws)=>v?admNum(v)+" "+(v===1?w:ws||w+"s"):"",gbp=v=>"£"+(v/100).toFixed(2),max=Math.max(1,...L.map(x=>x.visits+x.pages));
   const real=L.filter(x=>x.place!=="direct"&&(x.money||x.plus||x.joined)),b=real[0],old=d&&d.unknown;
@@ -5212,18 +5213,24 @@ const _diaPan=stPanel;stPanel=function(){const r=_diaPan.apply(this,arguments);t
 </style>
 <script>
 /* ---------- Invite a friend, get free Plus (28 Dec 2026) ---------- */
-let INV=null,INV_WHO=null,INV_CODE="",INV_NOW=false;
+let INV=null,INV_WHO=null,INV_CODE="",INV_NOW=false,INV_HIT=false;
 (function(){try{const u=new URL(location.href),c=(u.searchParams.get("friend")||"").replace(/[^a-z0-9]/gi,"").slice(0,20).toUpperCase();
-  if(c){INV_NOW=true;localStorage.setItem("tf_friend",JSON.stringify({c,t:Date.now()}));u.searchParams.delete("friend");history.replaceState(null,"",u.pathname+u.search+u.hash);INV_CODE=c;return}
+  if(c){INV_NOW=true;localStorage.setItem("tf_friend",JSON.stringify({c,t:Date.now()}));u.searchParams.delete("friend");history.replaceState(null,"",u.pathname+u.search+u.hash);INV_CODE=c;INV_HIT=true;return}
   const s=JSON.parse(localStorage.getItem("tf_friend")||"null");if(s&&s.c&&Date.now()-s.t<30*864e5)INV_CODE=String(s.c);else if(s)localStorage.removeItem("tf_friend")}catch(e){}})();
 function invForget(){INV_CODE="";try{localStorage.removeItem("tf_friend")}catch(e){}}
 function invDate(t){return new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}
 function invLink(){return"https://threadedfields.com/gift?friend="+INV.code}
 function invText(){return isOwner()?"I've made my own website for cross stitchers! 🧵 Threaded Fields turns your photos into cross stitch patterns, and you can mark off your stitches as you go. Join with my link and you get a free week of Plus to try everything, no card needed 💛":"I'm using Threaded Fields to turn my photos into cross stitch patterns and mark off my stitches as I go 🧵 Join with my link and you get a free week of Plus. I get "+(INV&&INV.life?"a free pattern":"free Plus")+" too when friends join 💛"}
 function invName(){return INV_WHO&&INV_WHO.name?AE(INV_WHO.name):"A friend"}
+// What the person opening a link is being given: a friend's week, a Flosstuber's month or a giveaway prize
+function invOffer(){const w=INV_WHO||{},k=w.kind;
+  if(k==="prize"&&w.used)return{h:"This prize has already been used",p:"Each prize link works once. If you think this is a mistake, please tell the person who sent it to you.",b:""};
+  if(k==="prize")return{h:"🎉 You’ve won a year of Plus!",p:`A prize from <b>${invName()}</b>. Create a free account, or log in if you already have one, and it’s yours. No card needed, and it stops by itself.`,b:"Claim my prize",l:1};
+  if(k==="partner")return{h:`🎁 A gift from ${invName()}`,p:`Create a free account and get <b>${w.days===30?"1 month":w.days+" days"} of Plus</b>. No card needed, and it stops by itself.`,b:"Get my free "+(w.days===30?"month":"Plus")};
+  return{h:`🎁 ${invName()} has sent you a gift`,p:"Create a free account and get <b>1 week of Plus</b>. No card needed, and nothing to cancel.",b:"Get my free week"}}
 // The friend's side: a note on the home page and on the sign-up form
-function invGiftBar(){const h=$("home");if(!INV_WHO||!INV_CODE||ME||!h||$("invbar"))return;const n=h.querySelector(".hnav");if(n)n.insertAdjacentHTML("afterend",`<div class="inv invbar" id="invbar"><div class="row"><div><h3>🎁 ${invName()} has sent you a gift</h3><p>Create a free account and get <b>1 week of Plus</b>. No card needed, and nothing to cancel.</p></div><button type="button" class="pri" data-invgo="1">Get my free week</button></div></div>`)}
-const _invAuth=authShow;authShow=function(v){const r=_invAuth.apply(this,arguments);try{const f=$("af");if(v==="signup"&&INV_WHO&&INV_CODE&&f&&!$("invform"))f.insertAdjacentHTML("beforebegin",`<div class="inv" id="invform" style="margin:12px 0"><h3>🎁 ${invName()} has sent you a gift</h3><p>Create your free account and get <b>1 week of Plus</b>. No card needed, and nothing to cancel.</p></div>`)}catch(e){}return r};
+function invGiftBar(){const h=$("home");if(!INV_WHO||!INV_CODE||ME||!h||$("invbar"))return;const n=h.querySelector(".hnav"),o=invOffer();if(n)n.insertAdjacentHTML("afterend",`<div class="inv invbar" id="invbar"><div class="row"><div><h3>${o.h}</h3><p>${o.p}</p></div>${o.b?`<button type="button" class="pri" data-invgo="1">${o.b}</button>`:""}${o.l?`<button type="button" data-invin="1" style="border:1.5px solid #c49a52">Log in</button>`:""}</div></div>`)}
+const _invAuth=authShow;authShow=function(v){const r=_invAuth.apply(this,arguments);try{const f=$("af");if(f&&INV_WHO&&INV_CODE&&!INV_WHO.used&&!$("invform")&&(v==="signup"||v==="login"&&INV_WHO.kind==="prize")){const o=invOffer();f.insertAdjacentHTML("beforebegin",`<div class="inv" id="invform" style="margin:12px 0"><h3>${o.h}</h3><p>${v==="login"?"Log in and your year of Plus is added to your account.":o.p}</p></div>`)}}catch(e){}return r};
 // The member's side: the card on the Account page
 function invCard(){const d=INV;if(!d)return"";const n=d.counted%3,full=d.year>=12,wait=d.joined-d.counted,what=d.life?"an extra Pattern Shop pattern":"1 month of Plus free";
   return`<div class="acard inv" id="invcard"><h3>💛 Invite a friend${d.life?"":", get free Plus"}</h3><p>When 3 friends join and start a pattern, you get <b>${what}</b>. They each get <b>1 week of Plus</b> to try.</p>
@@ -5243,7 +5250,14 @@ function invCard(){const d=INV;if(!d)return"";const n=d.counted%3,full=d.year>=1
 function invDrawCard(){const p=$("accp");if(!p||!p.classList.contains("on")||!INV)return;const o=$("invcard"),open=o?[...o.querySelectorAll("details")].map(d=>d.open):[];if(o)o.outerHTML=invCard();else{const c=p.querySelector(".acard");if(!c)return;c.insertAdjacentHTML("afterend",invCard())}[...$("invcard").querySelectorAll("details")].forEach((d,i)=>{if(open[i])d.open=true})}
 const _invAcc=accOpen;accOpen=function(){const r=_invAcc.apply(this,arguments);try{invDrawCard();invLoad(true)}catch(e){}return r};
 // The thank-you box
-function invParty(L){if(!L.length||$("invbg"))return;const w=L.some(x=>x.kind==="welcome"),e=L.filter(x=>x.kind!=="welcome"),pick=e.filter(x=>x.pick).length,m=e.length-pick,paying=!INV.until;let t,b,s;
+function invBox(ic,t,b,s){document.body.insertAdjacentHTML("beforeend",`<div class="invbg" id="invbg" role="dialog" aria-modal="true" aria-labelledby="invt"><div class="inv"><div style="font-size:52px;line-height:1" aria-hidden="true">${ic}</div><h3 id="invt">${t}</h3><p>${b}</p>${s?`<p class="mu">${s}</p>`:""}<button type="button" class="pri" data-invok="1">OK</button></div></div>`);const k=$("invbg").querySelector("[data-invok]");if(k)k.focus()}
+// Gifts from a Flosstuber: a viewer's month, a prize, or the Flosstuber's own year
+function invPartner(L){const g=L.find(x=>x.kind==="prize")||L.find(x=>x.kind==="partner")||L.find(x=>x.kind==="viewer");if(!g)return false;const k=g.kind;
+  const t=k==="prize"?"You’ve won a year of Plus!":k==="partner"?"Your free year of Plus is here!":"Your free month of Plus has started!";
+  const b=g.pick?"You already own Plus for ever, so here’s an extra pattern instead. <b>Choose one in the Pattern Shop whenever you like.</b>":INV.until?`Every feature is unlocked until <b>${invDate(INV.until)}</b>.`:"<b>It’s saved for you, and starts when your paid plan or trial ends.</b>";
+  invBox(k==="viewer"?"🎁":"🎉",t,b,g.pick?"":"It stops by itself. No card needed, and nothing to cancel.");SB.rpc("invite_seen").then(()=>{},()=>{});return true}
+const INV_NOTE={used:["🎁","This prize has already been used","Each prize link works once. Please tell the person who sent it to you, so they can check."],not_new:["💛","That gift is for new members","You already have an account, so this one is for somebody new. You have your own link to share on your Account page."],yours:["💛","You already have this gift","It’s on your account, and you can see when it ends on your Account page."]};
+function invParty(L){if(!L.length||$("invbg"))return;if(invPartner(L))return;const w=L.some(x=>x.kind==="welcome"),e=L.filter(x=>x.kind!=="welcome"),pick=e.filter(x=>x.pick).length,m=e.length-pick,paying=!INV.until;let t,b,s;
   if(e.length){t=pick?(pick===1?"You've earned a free pattern!":`You've earned ${pick} free patterns!`):m===1?"You've earned a free month!":`You've earned ${m} free months!`;
     b=(e.every(x=>x.kind==="paid")?"A friend you invited has bought Plus.":"Your friends have joined through you.")+" "+(pick?"<b>Choose an extra pattern in the Pattern Shop whenever you like.</b>":paying?"<b>It's saved for you, and starts when your paid plan ends.</b>":`<b>Plus is switched on until ${invDate(INV.until)}.</b>`);s=pick?"Use it once you've chosen your patterns for the month.":paying?"":"It stops by itself. You won't be charged for it."}
   else if(w){t="Your free week of Plus has started!";b=paying?"<b>It's saved for you, and starts when your plan ends.</b>":`Every feature is unlocked until <b>${invDate(INV.until)}</b>.`;s="It stops by itself. No card needed, and nothing to cancel."}
@@ -5251,15 +5265,17 @@ function invParty(L){if(!L.length||$("invbg"))return;const w=L.some(x=>x.kind===
   const k=$("invbg").querySelector("[data-invok]");if(k)k.focus();SB.rpc("invite_seen").then(()=>{},()=>{})}
 let invBusy=false;
 async function invLoad(quiet){if(!SB||!ME||invBusy)return;invBusy=true;try{const before=INV_CODE,x=await SB.rpc("invite_me",{p_code:before||null});
-  if(x&&!x.error&&x.data&&x.data.code){INV=x.data;const nw=INV.new||[];if(before){const got=nw.some(g=>g.kind==="welcome");if(INV_NOW&&!got&&before!==INV.code)msg("That gift is for new members. You have your own link to share on your Account page.");INV_NOW=false;invForget()}
+  if(x&&!x.error&&x.data&&x.data.code){INV=x.data;const nw=INV.new||[];if(before){const got=nw.some(g=>/^(welcome|viewer|prize|partner)$/.test(g.kind)),nt=INV_NOTE[INV.note];if(nt&&!got&&INV_NOW)invBox(nt[0],nt[1],nt[2]);else if(INV_NOW&&!got&&before!==INV.code&&!INV.note)msg("That gift is for new members. You have your own link to share on your Account page.");INV_NOW=false;invForget()}
     const u=PROF&&PROF.plus_until?new Date(PROF.plus_until).getTime():0;if(INV.until?(!isGift()||Math.abs(u-new Date(INV.until))>1000):isGift()){await loadProfile();if($("accp")&&$("accp").classList.contains("on"))accOpen()}
     invDrawCard();invParty(nw)}}catch(e){}invBusy=false}
+(function(){let n=0;const t=setInterval(()=>{if(++n>900||!INV_CODE){clearInterval(t);return}if(SB&&INV_HIT){INV_HIT=false;if(!/^WIN/.test(INV_CODE)&&!/\d{3}$/.test(INV_CODE))SB.rpc("partner_hit",{p_code:INV_CODE}).then(()=>{},()=>{})}
+  if(ME&&PROF&&INV_WHO&&!invBusy){const b=$("invbar");if(b)b.remove();invLoad()}},1000)})();
 (function(){let n=0;const t=setInterval(async()=>{n++;if(n>150){clearInterval(t);return}if(!SB)return;
   if(ME&&PROF){clearInterval(t);invLoad();return}
   if(!TF_UID&&!ME&&INV_CODE&&!INV_WHO&&n>2){clearInterval(t);try{const x=await SB.rpc("invite_who",{p_code:INV_CODE});if(x&&!x.error&&x.data&&x.data.ok){INV_WHO=x.data;invGiftBar();const a=$("auth");if(a&&a.classList.contains("on")&&a.dataset.v==="signup"&&!($("ae")||{}).value)authShow("signup")}}catch(e){}}},200)})();
 async function invCopy(t,b,was){let ok=true;try{await navigator.clipboard.writeText(t)}catch(e){try{const x=document.createElement("textarea");x.value=t;x.style.cssText="position:fixed;top:0;opacity:0";document.body.appendChild(x);x.select();ok=document.execCommand("copy");x.remove()}catch(y){ok=false}}if(b){b.textContent=ok?"Copied ✓":"Couldn't copy";setTimeout(()=>{if(b.isConnected)b.textContent=was},2200)}return ok}
-document.addEventListener("click",async e=>{if(!e.target.closest)return;const b=e.target.closest("[data-invgo],[data-invcopy],[data-invshare],[data-invok],[data-invmore],[data-invopen]");if(!b)return;const d=b.dataset;
-  if(d.invgo){authShow("signup");return}
+document.addEventListener("click",async e=>{if(!e.target.closest)return;const b=e.target.closest("[data-invgo],[data-invin],[data-invcopy],[data-invshare],[data-invok],[data-invmore],[data-invopen]");if(!b)return;const d=b.dataset;
+  if(d.invgo){authShow("signup");return}if(d.invin){authShow("login");return}
   if(d.invcopy){if(d.invcopy==="msg")invCopy(invText()+" "+invLink(),b,"📋 Copy the message and link");else invCopy(invLink(),b,"Copy");return}
   if(d.invshare){const t=invText()+" "+invLink(),was="📤 Share my link";if(!navigator.share){invCopy(t,b,was);return}
     let cp=null;try{cp=navigator.clipboard.writeText(t).then(()=>true,()=>false)}catch(x){}
@@ -5502,7 +5518,7 @@ const _ntAdm=admDraw;admDraw=function(){const r=_ntAdm.apply(this,arguments);try
 <script>
 /* ---------- Dashboard in drop-downs (28 Dec 2026): groups, with each section a drop-down inside. What's open is remembered on this device. ---------- */
 let DG_TAB="dash";
-const DG=[["shr","","",["admshare"]],["ntf","","",["admntf"]],["in","🚀 Bringing people in","Where they come from, invites, when they visit, your links",["admsrc","adminv","admlnk","admhrs","admref"]],
+const DG=[["shr","","",["admshare"]],["ntf","","",["admntf"]],["in","🚀 Bringing people in","Where they come from, invites, when they visit, your links",["admsrc","admflt","adminv","admlnk","admhrs","admref"]],
  ["tm","⏱ Time in the app","How long people stay, where they spend it, anything that went wrong",["admtime"]],
  ["num","📊 Visitors and sign-ups","Day by day, and how visitors start",["admday",/^From visit to member/,/^Visitors per day/,/^Sign-ups per day/,"admstart"]],
  ["shop","🧵 Shop and patterns","Sales, Etsy, free pattern, community",["admetsy",/Pattern sales/,"admgal","admfree","admcom",/What members are stitching/,"admimp","admlib"]],
@@ -5945,7 +5961,7 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
 function tfFrPlus(){msg("Frames and cropping are part of ✦ Plus");const o=document.querySelector("#frp");if(o)o.scrollIntoView({block:"nearest"})}
 const frPlus=()=>isFree()?'<button class="lockcard" id="frp" data-plus="1" type="button">✦ <b>Plus</b> adds wooden, gold and painted frames, embroidery hoops and cropping.</button>':"";
 
-const TF_VER="20270102-1400";
+const TF_VER="20270102-1600";
 /* ---------- Progress video (31 Dec 2026) ----------
    Joins the diary photos into a short video, or shows the pattern filling in. Made on the person's own device, nothing is uploaded: the video is kept
    in this device's diary storage (diary-<pattern id>_v…, so it goes when the pattern goes) and its details with the pattern (S.diary.v).
@@ -6632,5 +6648,31 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
 addEventListener("resize",()=>{if(SGN&&$("sgv"))sigDraw()});
 // next to "I've got 20 minutes" while stitching, and there when the last stitch is done
 {const q=qtBar;qtBar=function(){const r=q.apply(this,arguments);try{const e=$("qtbar");if(e&&!QT&&stOn&&sigShow()){e.insertAdjacentHTML("beforeend",`<button type="button" class="qtgo sgq" data-sig="1">✍️ ${sigIn(S)?"Signed":"Sign it"}${sigCan()||sigIn(S)?"":" ✦"}</button>`)}}catch(x){}return r}}
+</script>
+<style>
+#admflt .flr{border-top:1px solid #ddd2bb;padding:12px 0}#admflt .flr:first-of-type{border-top:0}#admflt .flr>b{display:block;font-size:17.5px}#admflt .flr p{margin:3px 0 8px;font-size:15px;line-height:1.4}#admflt .flb{display:flex;flex-wrap:wrap;gap:8px}#admflt .flb button{flex:1 1 130px;min-height:48px;margin:0;font-size:15.5px;border-radius:12px;white-space:normal}
+#admflt .flf{background:#f7f2e7;border:1px solid #ddd2bb;border-radius:12px;padding:12px;margin:10px 0}#admflt .flf label{display:block;font-weight:700;font-size:15.5px;margin:8px 0 4px}#admflt .flf input[type=text],#admflt .flf input[type=email]{width:100%;box-sizing:border-box;min-height:46px;font:inherit;font-weight:400;font-size:16px;border:1px solid #cfc3a6;border-radius:10px;padding:8px 10px;background:#fff;color:#2b2a26}#admflt .flf button{min-height:48px;margin:12px 8px 0 0}#admflt .fle{color:#8a2f14;font-weight:700}
+</style>
+<script>
+/* ---------- Flosstubers on the dashboard (2 Jan 2027): a link for their viewers, three prizes, and how many people each one brings ---------- */
+let FLT=null,FLT_ERR=false,FLT_ED=null,FLT_MSG="";
+function fltLink(x){return"https://threadedfields.com/free-month?from="+x.code}
+function fltPack(x){const p=(x.prizes||[]).filter(z=>!z.used);return"Here’s everything for your viewers 💛\n\nYOUR LINK\n"+fltLink(x)+"\nAnyone new who joins with it gets a free month of Plus. They don’t need a card, and it stops by itself.\n"+(p.length?"\nYOUR PRIZES\n"+(p.length===1?"One free year of Plus for a winner.":p.length+" free years of Plus to give away, one for each winner.")+" Each link works once, so please send it privately to the winner and don’t show it in a video.\n"+p.map((z,i)=>(i+1)+". https://threadedfields.com/prize?code="+z.code).join("\n")+"\n":"")+"\nIf you show Threaded Fields, please tell your viewers that your Plus was a gift."}
+function fltForm(x){const n=!x;return`<div class="flf" id="fltf"><label for="fltn">Their name or channel</label><input type="text" id="fltn" maxlength="40" value="${n?"":AE(x.name)}" autocomplete="off"><label for="flte">The email they use for Threaded Fields</label><input type="email" id="flte" value="${n?"":AE(x.email)}" autocapitalize="off" autocomplete="off"><p class="mu" style="font-size:14.5px;margin:6px 0 0">Their free year starts by itself when they have an account with this email. You can add it later.</p>${n?"":`<label style="font-weight:400"><input type="checkbox" id="flta" ${x.active?"checked":""}> Their link is switched on</label>`}${FLT_MSG?`<p class="fle" role="alert">${FLT_MSG}</p>`:""}<button type="button" class="pri" data-flt="save">${n?"Make their link":"Save"}</button><button type="button" data-flt="no">Cancel</button></div>`}
+function fltHtml(){const h="<b>🎬 Flosstubers</b>";if(!FLT)return`<div class="acard" id="admflt">${h}<p class="mu" style="margin:6px 0 0">${FLT_ERR?"Run the “Flosstuber links” setup in Supabase to see this.":"Loading…"}</p></div>`;
+  return`<div class="acard" id="admflt">${h}<p class="mu" style="margin:2px 0 8px">Each one gets a free year, a link that gives their viewers a free month, and 3 free years to give away.</p>${FLT_ED==="new"?fltForm(null):'<button type="button" class="pri" data-flt="new" style="min-height:50px;width:100%;margin:0 0 6px">＋ Add a Flosstuber</button>'}
+  ${FLT.map(x=>{const pr=(x.prizes||[]),left=pr.filter(z=>!z.used).length;return`<div class="flr" data-id="${x.id}"><b>${AE(x.name)}${x.active?"":" · switched off"}</b><p>${admNum(x.clicks)} opened the link · <b>${admNum(x.joined)} joined</b> · ${admNum(x.started)} started a pattern · ${admNum(x.paying)} bought Plus<br>${x.given_at?"✓ Their free year has started":x.email?"Their free year is waiting for them to join":"No email yet, so their free year can’t start"} · ${left} of ${pr.length} prizes left</p>
+   ${FLT_ED===x.id?fltForm(x):`<div class="flb"><button type="button" class="pri" data-flt="pack">📋 Copy everything for them</button><button type="button" data-flt="link">🔗 Copy the link</button><button type="button" data-flt="edit">✏️ Change</button></div>`}</div>`}).join("")||'<p class="mu" style="margin:8px 0 0">Nobody here yet. Add one when somebody says yes.</p>'}</div>`}
+function fltDraw(){const c=$("admflt");if(c)c.outerHTML=fltHtml();if(FLT_ED==="new"&&$("fltn")&&!$("fltn").value)$("fltn").focus()}
+async function fltLoad(){let x;try{x=await SB.rpc("admin_partners")}catch(e){x={error:e}}if(x&&!x.error&&Array.isArray(x.data)){FLT=x.data;FLT_ERR=false}else FLT_ERR=true;fltDraw()}
+const _fltAdm=admDraw;admDraw=function(p){const r=_fltAdm.apply(this,arguments);try{const at=$("adminv");if(at&&!$("admflt")){at.insertAdjacentHTML("beforebegin",fltHtml());fltLoad()}}catch(e){}return r};
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-flt]");if(!b)return;const k=b.dataset.flt,row=b.closest(".flr"),x=row&&FLT.find(f=>String(f.id)===row.dataset.id);
+  if(k==="new"||k==="edit"){FLT_ED=x?x.id:"new";FLT_MSG="";fltDraw();return}
+  if(k==="no"){FLT_ED=null;FLT_MSG="";fltDraw();return}
+  if(k==="link"){invCopy(fltLink(x),b,"🔗 Copy the link");return}
+  if(k==="pack"){invCopy(fltPack(x),b,"📋 Copy everything for them");return}
+  if(k==="save"){const n=$("fltn").value.trim(),m=$("flte").value.trim(),on=$("flta")?$("flta").checked:true;b.disabled=true;let q;try{q=await SB.rpc("admin_partner_save",{p_id:x?x.id:null,p_name:n,p_email:m,p_active:on})}catch(err){q={error:err}}
+    const d=q&&!q.error&&q.data;if(d&&d.ok){FLT_ED=null;FLT_MSG="";await fltLoad();msg(x?"Saved":"Their link is ready ✓");return}
+    b.disabled=false;const t={email:"That email doesn’t look right. Please check it.",same:"You already have someone with that email.",name:"Please type their name or channel."}[d&&d.why]||"That didn’t save. Please try again.";const f=$("fltf");let p=f.querySelector(".fle");if(!p){p=document.createElement("p");p.className="fle";p.setAttribute("role","alert");b.before(p)}p.textContent=t}});
 </script>
 </body></html>
